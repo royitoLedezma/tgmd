@@ -14,8 +14,9 @@ export const MARK_WIDTHS: Record<MarkWidth, { w: number; label: string }> = {
   grueso: { w: 15, label: 'Grueso' },
 }
 
-export interface EllipseMark { id: string; type: 'ellipse'; cx: number; cy: number; rx: number; ry: number; rot: number; color: MarkColor; width: MarkWidth }
-export interface LineMark { id: string; type: 'line'; x1: number; y1: number; x2: number; y2: number; color: MarkColor; width: MarkWidth }
+/** err: error de la habilidad al que corresponde la marca ("c2" = criterio 3, "o1" = otro error). Sin err, es una marca suelta. */
+export interface EllipseMark { id: string; type: 'ellipse'; cx: number; cy: number; rx: number; ry: number; rot: number; color: MarkColor; width: MarkWidth; err?: string }
+export interface LineMark { id: string; type: 'line'; x1: number; y1: number; x2: number; y2: number; color: MarkColor; width: MarkWidth; err?: string }
 export type Mark = EllipseMark | LineMark
 type P = [number, number]
 
@@ -36,6 +37,11 @@ export function newEllipse(H: number, s: { color: MarkColor; width: MarkWidth })
 }
 export function newLine(H: number, s: { color: MarkColor; width: MarkWidth }): LineMark {
   return { id: newId(), type: 'line', x1: 330, y1: H / 2, x2: 670, y2: H / 2, ...s }
+}
+/** Marca nueva centrada en un punto de la foto (al tocar la foto con un error elegido). */
+export function markAt(kind: 'ellipse' | 'line', p: [number, number], H: number, s: { color: MarkColor; width: MarkWidth }, err?: string): Mark {
+  if (kind === 'ellipse') { const r = Math.min(90, H * 0.12); return { id: newId(), type: 'ellipse', cx: p[0], cy: p[1], rx: r, ry: r * 0.75, rot: 0, ...s, err } }
+  return { id: newId(), type: 'line', x1: p[0] - 130, y1: p[1] + 70, x2: p[0] + 130, y2: p[1] - 70, ...s, err }
 }
 
 // ---------- Geometría ----------
@@ -115,8 +121,36 @@ export function MarkShape({ m }: { m: Mark }) {
   return <ellipse cx={m.cx} cy={m.cy} rx={m.rx} ry={m.ry} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`} fill="none" stroke={stroke} strokeWidth={sw} />
 }
 
-export function Marks({ marks }: { marks?: Mark[] }) {
-  return <>{(marks ?? []).map((m) => <MarkShape key={m.id} m={m} />)}</>
+/** Dónde va el número de una marca de error: arriba a la derecha del óvalo, o pasando el extremo final de la línea. */
+function badgePoint(m: Mark, r: number): P {
+  if (m.type === 'line') {
+    const dx = m.x2 - m.x1, dy = m.y2 - m.y1, l = Math.hypot(dx, dy) || 1
+    return [m.x2 + (dx / l) * r * 1.4, m.y2 + (dy / l) * r * 1.4]
+  }
+  const k = Math.SQRT1_2
+  return rotate([m.cx + m.rx * k + r * 0.9, m.cy - m.ry * k - r * 0.9], [m.cx, m.cy], rad(m.rot))
+}
+
+/** Número redondo junto a la marca, del color de la marca. `r` = radio en unidades de foto. */
+export function Badge({ m, n, r }: { m: Mark; n: number; r: number }) {
+  const [x, y] = badgePoint(m, r)
+  return (
+    <g>
+      <circle cx={x} cy={y} r={r} fill={MARK_COLORS[m.color].hex} stroke="#fff" strokeWidth={r * 0.16} />
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={r * 1.25} fontWeight={800} style={{ fontFamily: 'Manrope, system-ui, sans-serif' }}>{n}</text>
+    </g>
+  )
+}
+
+/** Marcas sobre la foto. Las de un error llevan su número (nums: error → número de la fila); badgeR en unidades de foto. */
+export function Marks({ marks, nums, badgeR = 60 }: { marks?: Mark[]; nums?: Record<string, number>; badgeR?: number }) {
+  const ms = marks ?? []
+  return (
+    <>
+      {ms.map((m) => <MarkShape key={m.id} m={m} />)}
+      {ms.map((m) => (m.err && nums?.[m.err] ? <Badge key={`b${m.id}`} m={m} n={nums[m.err]} r={badgeR} /> : null))}
+    </>
+  )
 }
 
 /** Agarres de la marca elegida. `u` = cuántas unidades de foto mide un píxel de pantalla. */

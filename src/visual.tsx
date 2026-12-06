@@ -2,39 +2,68 @@
 // Todo vive solo en este celular. En otro dispositivo (la compu) el informe sale con 2 páginas.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useStore } from './store'
+import { useStore, scoreId } from './store'
+import { critKey, errorLabel, errorVariants } from './errors'
 import { SKILLS, skillById, type Skill } from './skills'
 import { Top } from './ui'
 import { dateText } from './sessions'
 import { VISUAL_SKILLS, phaseName, phasesOf } from './phases'
-import { MARK_COLORS, MARK_WIDTHS, MarkHandles, Marks, dragHandle, handles, hits, lastStyle, moveMark, newEllipse, newLine, pinchMark, rememberStyle, turnMarks, type Handle, type Mark, type MarkColor, type MarkWidth } from './marks'
+import { MARK_COLORS, MARK_WIDTHS, MarkHandles, Marks, markAt, dragHandle, handles, hits, lastStyle, moveMark, newEllipse, newLine, pinchMark, rememberStyle, turnMarks, type Handle, type Mark, type MarkColor, type MarkWidth } from './marks'
 import { deletePhoto, getPhoto, imageFromFile, photoId, savePhoto, turnImage, type PhotoTurn, saveNote, updatePhoto, useBlobUrl, useKidVisual, type KidVisual, type Photo, type SkillNote } from './photos'
 
 export const MAX_VISUAL_SKILLS = 4
 
-/** Foto con sus marcas, ajustada (sin recortar) a una caja de ancho × alto. */
-export function PhotoView({ photo, width, height, bg = '#0F1720' }: { photo: Photo; width: number | string; height: number | string; bg?: string }) {
+/** Foto con sus marcas, ajustada (sin recortar) a una caja de ancho × alto.
+ *  nums: número de cada error en la fila; con medidas en píxeles, el número tiene tamaño fijo en papel. */
+export function PhotoView({ photo, width, height, bg = '#0F1720', nums }: { photo: Photo; width: number | string; height: number | string; bg?: string; nums?: Record<string, number> }) {
   const url = useBlobUrl(photo.blob)
   const H = (1000 * photo.h) / photo.w
+  const scale = typeof width === 'number' && typeof height === 'number' ? Math.min(width / 1000, height / H) : null
   return (
     <svg width={width} height={height} viewBox={`0 0 1000 ${H}`} preserveAspectRatio="xMidYMid meet" style={{ display: 'block', background: bg }} role="img" aria-label={phaseName(photo.skillId, photo.phase)}>
       {url && <image href={url} x={0} y={0} width={1000} height={H} />}
-      <Marks marks={photo.marks} />
+      <Marks marks={photo.marks} nums={nums} badgeR={scale ? 7 / scale : 110} />
     </svg>
   )
 }
 
-export interface VisualRow { skill: Skill; comment: string; photos: Photo[] }
+/** Habilidades en el orden en que se ofrecen: primero las del registro visual, luego el resto en el orden del test. */
+export const SKILLS_VISUAL_ORDER: Skill[] = [...VISUAL_SKILLS.map((id) => skillById(id)!), ...SKILLS.filter((s) => !VISUAL_SKILLS.includes(s.id))]
 
-/** Habilidades que van a la página 3: incluidas, con al menos una foto, en el orden del test (máx. 4). */
+/** Fotos de una habilidad en el orden de sus fases. */
+export function skillPhotos(v: KidVisual | null, skillId: string, override?: Photo): Photo[] {
+  if (!v) return []
+  return phasesOf(skillId).map((ph) => {
+    if (override && override.phase === ph.id && override.skillId === skillId) return override
+    return [...v.photos.values()].find((p) => p.skillId === skillId && p.phase === ph.id)
+  }).filter(Boolean) as Photo[]
+}
+
+/** Números de los errores de una habilidad: 1, 2, 3… en el orden en que aparecen (fase por fase). */
+export function errorNumbers(photos: Photo[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  let n = 0
+  for (const p of photos) for (const m of p.marks ?? []) if (m.err && !out[m.err]) out[m.err] = ++n
+  return out
+}
+
+export interface VisualRow { skill: Skill; comment: string; photos: Photo[]; nums: Record<string, number>; legend: { n: number; label: string; color: string }[] }
+
+/** Habilidades que van a la página 3: incluidas, con al menos una foto (máx. 4). Leyenda de errores una vez por fila. */
 export function visualRows(v: KidVisual | null): VisualRow[] {
   if (!v) return []
   const rows: VisualRow[] = []
-  for (const sk of SKILLS) {
+  for (const sk of SKILLS_VISUAL_ORDER) {
     const note = v.notes.get(sk.id)
     if (note && !note.include) continue
-    const photos = phasesOf(sk.id).map((ph) => [...v.photos.values()].find((p) => p.skillId === sk.id && p.phase === ph.id)).filter(Boolean) as Photo[]
-    if (photos.length) rows.push({ skill: sk, comment: note?.comment ?? '', photos })
+    const photos = skillPhotos(v, sk.id)
+    if (!photos.length) continue
+    const nums = errorNumbers(photos)
+    const legend = Object.entries(nums).sort((a, b) => a[1] - b[1]).map(([k, n]) => {
+      const m = photos.flatMap((p) => p.marks ?? []).find((x) => x.err === k)
+      return { n, label: errorLabel(sk.id, k, sk.criteria, note?.labels), color: MARK_COLORS[m?.color ?? 'rojo'].hex }
+    })
+    rows.push({ skill: sk, comment: note?.comment ?? '', photos, nums, legend })
   }
   return rows.slice(0, MAX_VISUAL_SKILLS)
 }
@@ -49,7 +78,7 @@ export function VisualScreen() {
   if (!s || !kid) return (<><Top title="Registro visual" back="/sesiones" /><main className="content"><div className="empty">No se encontró este niño en la sesión.</div></main></>)
 
   const withPhotos = new Set([...(vis?.photos.values() ?? [])].map((p) => p.skillId))
-  const shown = SKILLS.filter((sk) => VISUAL_SKILLS.includes(sk.id) || withPhotos.has(sk.id))
+  const shown = SKILLS_VISUAL_ORDER.filter((sk) => VISUAL_SKILLS.includes(sk.id) || withPhotos.has(sk.id))
   const included = visualRows(vis)
   const candidates = SKILLS.filter((sk) => withPhotos.has(sk.id) && vis?.notes.get(sk.id)?.include !== false).length
 
@@ -58,7 +87,7 @@ export function VisualScreen() {
       <Top title="Registro visual" sub={`${kid.name} · ${dateText(s.date)}`} back={`/sesion/${s.id}/informe/${kid.id}`} />
       <main className="content">
         <div className="banner info">
-          Saca cada foto desde el reproductor de la prueba (botón de cámara) y elige la fase. Luego toca la foto para marcar con círculos o líneas. Las fotos quedan solo en este celular.
+          Saca cada foto desde el reproductor de la prueba (botón de cámara) y elige la fase. Luego toca una foto para marcar los errores de la habilidad con círculos o líneas. Las fotos quedan solo en este celular.
         </div>
         {candidates > MAX_VISUAL_SKILLS && (
           <div className="banner warn">Hay {candidates} habilidades con fotos y en la página entran {MAX_VISUAL_SKILLS}. Desmarca las que no quieras mostrar; si no, van las 4 primeras.</div>
@@ -99,6 +128,7 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
   const phases = phasesOf(skill.id)
   const has = phases.some((ph) => vis?.photos.has(photoId(sessionId, kidId, skill.id, ph.id)))
   const include = note?.include ?? true
+  const nums = errorNumbers(skillPhotos(vis, skill.id))
   return (
     <div style={{ background: '#fff', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -117,7 +147,7 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
             <div key={ph.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
               {p ? (
                 <Link to={`/sesion/${sessionId}/registro/${kidId}/${skill.id}/${ph.id}`} aria-label={`Marcar foto: ${ph.name}`} style={{ borderRadius: 8, overflow: 'hidden', display: 'block', position: 'relative' }}>
-                  <PhotoView photo={p} width="100%" height={92} />
+                  <PhotoView photo={p} width="100%" height={92} nums={nums} />
                 </Link>
               ) : (
                 <div style={{ height: 92, borderRadius: 8, border: '1.5px dashed #CBD5DF', background: 'var(--bg)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -145,9 +175,18 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
 export function MarkEditor() {
   const { id = '', kidId = '', skillId = '', phase = '' } = useParams()
   const nav = useNavigate()
-  const { kids } = useStore()
+  const { kids, scores } = useStore()
   const kid = kids.find((k) => k.id === kidId)
   const skill = skillById(skillId)
+  const score = scores.find((x) => x.id === scoreId(id, kidId))
+  const vis = useKidVisual(id, kidId)
+  const note = vis?.notes.get(skillId)
+  // Errores: el que se va a poner (se toca la foto), el que espera elegir variante y el que se está editando.
+  const [pending, setPending] = useState<string | null>(null)
+  const [markKind, setMarkKind] = useState<'ellipse' | 'line'>('ellipse')
+  const [choosing, setChoosing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [editText, setEditText] = useState('')
   const [photo, setPhoto] = useState<Photo | null | undefined>(undefined)
   const [marks, setMarks] = useState<Mark[]>([])
   const [sel, setSel] = useState<string | null>(null)
@@ -170,6 +209,7 @@ export function MarkEditor() {
       if (!alive) return
       setPhoto(p ?? null)
       setMarks(p?.marks ?? [])
+      setSel(null); setPending(null); setChoosing(null)
     }).catch(() => { if (alive) setPhoto(null) })
     return () => { alive = false }
   }, [id, kidId, skillId, phase])
@@ -203,6 +243,12 @@ export function MarkEditor() {
     }
     const p = toSvg(e)
     if (!p) return
+    // Con un error elegido, tocar la foto pone ahí su círculo o su línea.
+    if (pending) {
+      const m = markAt(markKind, p, H, style, pending)
+      save([...marks, m]); setSel(m.id); setPending(null); gesture.current = null
+      return
+    }
     if (selected) {
       const h = handles(selected, 34 * uu).find((x) => Math.hypot(x.p[0] - p[0], x.p[1] - p[1]) <= 24 * uu)
       if (h) { gesture.current = { kind: 'handle', id: selected.id, h: h.h }; return }
@@ -259,17 +305,53 @@ export function MarkEditor() {
     if (selected) save(marks.map((m) => (m.id === selected.id ? { ...m, ...patch } : m)))
   }
 
+  const saveLabel = (key: string, text: string) => {
+    if (!skill) return
+    saveNote(id, kidId, skillId, { labels: { [key]: text.trim().slice(0, 40) || errorVariants(skillId, key, skill.criteria)[0] } })
+  }
+  const pickErr = (key: string) => {
+    if (!skill) return
+    setSel(null); setEditing(null)
+    if (errorVariants(skillId, key, skill.criteria).length > 1 && !note?.labels?.[key]) { setChoosing(key); setPending(null) }
+    else { setChoosing(null); setPending(key) }
+  }
+  const addOther = () => {
+    const others = note?.others ?? []
+    let n = others.length + 1
+    while (others.includes(`o${n}`)) n++
+    const key = `o${n}`
+    saveNote(id, kidId, skillId, { others: [...others, key], labels: { [key]: 'Otro error' } })
+    setEditing(key); setEditText('Otro error')
+  }
+
   if (photo === undefined) return <div className="empty">Cargando…</div>
   if (!photo || !skill) return (<><Top title="Marcar foto" back={back} /><main className="content"><div className="empty">Esta foto ya no está en este celular.</div></main></>)
 
   const tool: CSSProperties = { height: 46, minWidth: 46, padding: '0 10px', borderRadius: 10, border: '1.5px solid #CBD5DF', background: '#fff', color: '#1B2733', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
   const on: CSSProperties = { border: '2px solid #0A6FA8', background: '#E6F1F8' }
+  const toolBtn: CSSProperties = { ...tool, height: 44 }
   const label: CSSProperties = { fontSize: 12, fontWeight: 900, color: 'var(--muted)', width: 52, flex: 'none' }
   const cur = selected ? { color: selected.color, width: selected.width } : style
   const hex = MARK_COLORS[cur.color].hex
+  // Errores de la habilidad: los ✗ de la puntuación (en cualquier intento), los agregados a mano y los ya puestos.
+  const rowPhotos = skillPhotos(vis, skillId, { ...photo, marks })
+  const nums = errorNumbers(rowPhotos)
+  const keys: { key: string; when: string }[] = skill.criteria.flatMap((_, i) => {
+    const v = score?.marks[`${skillId}:${i}`] ?? [null, null]
+    const a = v[0] === 0, b = v[1] === 0
+    return a || b ? [{ key: critKey(i), when: a && b ? 'Ambos intentos' : a ? 'Intento 1' : 'Intento 2' }] : []
+  })
+  for (const k of [...(note?.others ?? []), ...Object.keys(nums)]) if (!keys.some((x) => x.key === k)) keys.push({ key: k, when: k.startsWith('o') ? 'Nota libre' : '' })
+  const errs = keys.map(({ key, when }) => ({
+    key, when, n: nums[key] ?? 0, label: errorLabel(skillId, key, skill.criteria, note?.labels),
+    where: rowPhotos.filter((p) => (p.marks ?? []).some((m) => m.err === key)).map((p) => phaseName(skillId, p.phase).split(' · ')[0]).join(', '),
+  }))
+  const phases = phasesOf(skillId)
+  const choosingVariants = choosing ? errorVariants(skillId, choosing, skill.criteria) : []
+  const pendingLabel = pending ? errorLabel(skillId, pending, skill.criteria, note?.labels) : ''
 
   return (
-    <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', background: '#0F1720' }}>
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#0F1720' }}>
       <header style={{ background: '#fff', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
         <button className="icon-btn light" aria-label="Volver al registro visual" onClick={() => nav(back)}>✕</button>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
@@ -278,23 +360,86 @@ export function MarkEditor() {
         </div>
         <button className="icon-btn light" aria-label="Listo" onClick={() => nav(back)} style={{ width: 'auto', padding: '0 12px', fontWeight: 900 }}>Listo</button>
       </header>
+      <div role="tablist" aria-label="Fases" style={{ display: 'flex', gap: 4, padding: '0 10px 8px', background: '#fff', borderBottom: '1px solid var(--line)' }}>
+        {phases.map((ph) => {
+          const on = ph.id === phase
+          const p = vis?.photos.get(photoId(id, kidId, skillId, ph.id))
+          const hasErr = (on ? marks : p?.marks ?? []).some((m) => m.err)
+          return (
+            <button key={ph.id} role="tab" aria-selected={on} disabled={!p} onClick={() => nav(`/sesion/${id}/registro/${kidId}/${skillId}/${ph.id}`, { replace: true })}
+              style={{ flex: 1, minWidth: 0, minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 900, lineHeight: 1.15, padding: '2px 4px', position: 'relative',
+                border: on ? '2px solid #0A6FA8' : 'none', background: on ? '#E6F1F8' : '#F4F7FA', color: on ? '#075A88' : p ? '#5A6B7B' : '#B8C4CF' }}>
+              {ph.name.split(' · ')[0]}
+              {hasErr && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: 4, background: '#E5322D' }} />}
+            </button>
+          )
+        })}
+      </div>
 
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, minHeight: 0 }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
         <svg ref={svgRef} viewBox={`0 0 1000 ${H}`} preserveAspectRatio="xMidYMid meet"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-          style={{ width: '100%', maxHeight: '58vh', touchAction: 'none', display: 'block', overflow: 'visible' }} role="img" aria-label="Foto con marcas">
+          style={{ width: '100%', maxHeight: '42vh', touchAction: 'none', display: 'block', overflow: 'visible', cursor: pending ? 'crosshair' : 'default', outline: pending ? '3px solid #F2A07B' : 'none' }} role="img" aria-label="Foto con marcas">
           <PhotoImage photo={photo} H={H} />
-          <Marks marks={marks} />
+          <Marks marks={marks} nums={nums} badgeR={12 * u} />
           {selected && <MarkHandles m={selected} u={u} rotGap={rotGap} />}
         </svg>
       </div>
 
-      <div style={{ background: '#fff', padding: '10px 10px calc(10px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', minHeight: 34 }}>
-          {!selected ? (marks.length ? 'Toca una marca para elegirla, o agrega otra.' : 'Agrega un círculo o una línea.')
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: '#fff', padding: '10px 10px calc(10px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ fontSize: 13, color: pending ? '#9A3412' : 'var(--muted)', fontWeight: pending ? 900 : 400, textAlign: 'center', minHeight: 34 }}>
+          {pending ? `Toca la foto donde se ve «${pendingLabel}».`
+            : choosing ? 'Elige cómo se ve este error en las fotos.'
+            : !selected ? (errs.length ? 'Toca un error de la lista y luego la foto donde se ve. Toca una marca para ajustarla.' : marks.length ? 'Toca una marca para elegirla, o agrega otra.' : 'Agrega un círculo o una línea.')
             : selected.type === 'ellipse' ? 'Arrastra el óvalo para moverlo. Los puntos de la derecha y de abajo lo deforman; el de arriba lo gira. Con dos dedos lo agrandas.'
               : 'Arrastra la línea para moverla. Arrastra un extremo para alargarla o cambiar su dirección.'}
         </div>
+        {pending && (
+          <div role="radiogroup" aria-label="Tipo de marca" style={{ display: 'flex', gap: 6 }}>
+            <button role="radio" aria-checked={markKind === 'ellipse'} onClick={() => setMarkKind('ellipse')} style={{ ...markKind === 'ellipse' ? { ...toolBtn, ...on } : toolBtn, flex: 1 }}>○ Círculo</button>
+            <button role="radio" aria-checked={markKind === 'line'} onClick={() => setMarkKind('line')} style={{ ...markKind === 'line' ? { ...toolBtn, ...on } : toolBtn, flex: 1 }}>／ Línea</button>
+            <button onClick={() => setPending(null)} style={{ ...toolBtn, border: 'none', color: 'var(--muted)' }}>Cancelar</button>
+          </div>
+        )}
+        {choosing && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#FDEDE4', borderRadius: 12, padding: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 900, color: '#9A3412' }}>¿Qué se ve en la foto?</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {choosingVariants.map((v) => (
+                <button key={v} onClick={() => { saveLabel(choosing, v); setChoosing(null); setPending(choosing) }}
+                  style={{ minHeight: 40, borderRadius: 20, padding: '4px 14px', border: '2px solid #C2410C', background: '#fff', color: '#9A3412', fontSize: 14, fontWeight: 900 }}>{v}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <span style={{ fontSize: 12, fontWeight: 900, color: 'var(--muted)', letterSpacing: '.04em' }}>ERRORES EN {skill.name.toUpperCase()}</span>
+        {errs.length === 0 && <span style={{ fontSize: 13, color: 'var(--muted)' }}>No hay criterios marcados ✗ en la puntuación de esta prueba.</span>}
+        {errs.map((er) => (
+          <div key={er.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 4px 2px 8px', borderRadius: 12, border: pending === er.key ? '2px solid #C2410C' : '1.5px solid var(--line)', background: pending === er.key ? '#FDEDE4' : '#fff' }}>
+              <button onClick={() => pickErr(er.key)} style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 0, textAlign: 'left' }}>
+                <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, ...(er.n ? { background: '#E5322D', color: '#fff' } : { background: '#FDEDE4', color: '#C2410C' }) }}>{er.n || '✗'}</span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+                  <span style={{ fontSize: 15, fontWeight: 900, color: '#1B2733' }}>{er.label}</span>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>{[er.when, er.n ? `en ${er.where}` : 'sin poner'].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+              <button aria-label={`Editar texto de ${er.label}`} onClick={() => { if (editing === er.key) setEditing(null); else { setEditing(er.key); setEditText(er.label) } }}
+                style={{ width: 44, height: 44, border: 'none', background: 'none', color: '#0A6FA8', fontSize: 18 }}>✎</button>
+            </div>
+            {editing === er.key && (
+              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+                <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>Texto en la leyenda
+                  <input value={editText} maxLength={40} autoFocus onChange={(e) => setEditText(e.target.value)}
+                    style={{ height: 44, borderRadius: 10, border: '1.5px solid #0A6FA8', padding: '0 10px', fontSize: 15, fontFamily: 'inherit' }} />
+                </label>
+                <button onClick={() => { saveLabel(er.key, editText); setEditing(null) }} style={{ height: 44, padding: '0 14px', border: 'none', borderRadius: 10, background: '#0A6FA8', color: '#fff', fontSize: 14, fontWeight: 900 }}>Listo</button>
+              </div>
+            )}
+          </div>
+        ))}
+        <button onClick={addOther} style={{ height: 44, borderRadius: 12, border: '1.5px dashed #CBD5DF', background: '#fff', color: '#1B2733', fontSize: 14, fontWeight: 900 }}>+ Otro error</button>
+        <div style={{ height: 1, background: 'var(--line)', margin: '2px 0' }} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <span style={label}>Foto</span>
           <button style={{ ...tool, flex: 1, opacity: turning ? 0.5 : 1 }} disabled={turning} aria-label="Girar la foto a la izquierda" onClick={() => turn('izq')}>⟲ Girar</button>
@@ -357,7 +502,8 @@ export function VisualPageBody({ rows, styles }: { rows: VisualRow[]; styles: { 
   const cellW = (W - GAP * (COLS - 1)) / COLS
   const avail = 770
   const rowH = avail / Math.max(rows.length, 2)
-  const photoH = Math.min(cellW * 1.25, rowH - 64)
+  // La leyenda de errores va una vez debajo de cada fila: la foto se achica lo justo para que entre.
+  const photoHOf = (r: VisualRow) => Math.max(60, Math.min(cellW * 1.25, rowH - 64 - (r.legend.length ? (r.legend.length > 3 ? 36 : 20) : 0)))
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 24 }}>
@@ -376,11 +522,21 @@ export function VisualPageBody({ rows, styles }: { rows: VisualRow[]; styles: { 
             <div style={{ display: 'flex', gap: GAP }}>
               {r.photos.map((p) => (
                 <div key={p.id} style={{ width: cellW, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  <PhotoView photo={p} width={cellW} height={photoH} bg={PANEL} />
+                  <PhotoView photo={p} width={cellW} height={photoHOf(r)} bg={PANEL} nums={r.nums} />
                   <span style={{ fontSize: 12, color: MUTED, textAlign: 'center', lineHeight: 1.3 }}>{phaseName(p.skillId, p.phase)}</span>
                 </div>
               ))}
             </div>
+            {r.legend.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+                {r.legend.map((l) => (
+                  <span key={l.n} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: INK, lineHeight: 1.3 }}>
+                    <span aria-hidden="true" style={{ flex: 'none', width: 15, height: 15, borderRadius: 8, background: l.color, color: '#fff', fontSize: 9.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{l.n}</span>
+                    {l.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

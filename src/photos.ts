@@ -18,8 +18,9 @@ export interface Photo {
   createdAt: number
 }
 
-/** Opciones por habilidad: si va en el informe y un comentario breve. */
-export interface SkillNote { id: string; sk: string; include: boolean; comment: string }
+/** Opciones por habilidad: si va en el informe, un comentario breve y los errores para marcar en las fotos.
+ *  labels: texto de la leyenda por error ("c2", "o1"…); others: errores agregados a mano ("o1", "o2"…). */
+export interface SkillNote { id: string; sk: string; include: boolean; comment: string; labels?: Record<string, string>; others?: string[] }
 
 export const photoId = (sessionId: string, kidId: string, skillId: string, phase: string) => `${sessionId}|${kidId}|${skillId}|${phase}`
 const skKey = (sessionId: string, kidId: string) => `${sessionId}|${kidId}`
@@ -122,10 +123,10 @@ export function listKidPhotos(sessionId: string, kidId: string): Promise<Photo[]
   return tx<Photo[]>(['photos'], 'readonly', (t) => t.objectStore('photos').index('sk').getAll(skKey(sessionId, kidId)))
 }
 
-export async function saveNote(sessionId: string, kidId: string, skillId: string, patch: Partial<Pick<SkillNote, 'include' | 'comment'>>) {
+export async function saveNote(sessionId: string, kidId: string, skillId: string, patch: Partial<Pick<SkillNote, 'include' | 'comment' | 'labels' | 'others'>>) {
   const id = `${sessionId}|${kidId}|${skillId}`
   const cur = await tx<SkillNote | undefined>(['notes'], 'readonly', (t) => t.objectStore('notes').get(id))
-  const next: SkillNote = { id, sk: skKey(sessionId, kidId), include: true, comment: '', ...cur, ...patch }
+  const next: SkillNote = { id, sk: skKey(sessionId, kidId), include: true, comment: '', ...cur, ...patch, ...(patch.labels ? { labels: { ...(cur?.labels ?? {}), ...patch.labels } } : {}) }
   await tx(['notes'], 'readwrite', (t) => { t.objectStore('notes').put(next) })
   changed()
 }

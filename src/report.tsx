@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore, scoreId, setReportText, evaluatorName, type Kid, type Score, type Session, type Side } from './store'
 import { computeResult, aeToMonths, dateFromIso, addMonths, type Norms, type Result } from './calc'
@@ -96,12 +96,40 @@ export function draftTexts(kid: Kid, t: TestData, prev?: TestData): { conclusion
 }
 
 // ---------- Estilo ----------
-const INK = '#16203A', BODY = '#2E3648', MUTED = '#5D6474', HAIR = '#E6E1D7', PANEL = '#F7F4EE'
-const GOLD = '#A27C45', GOLD_TXT = '#7E5F2E', STONE = '#8F8778', TRACK = '#ECE7DD'
+// Paleta C (60-30-10): base gris azulado claro, complementario azul marino, acento coral.
+// GOLD/GOLD_TXT conservan el nombre de antes pero ahora son el acento coral (relleno / texto chico).
+const INK = '#1F3A5F', BODY = '#2F3B4C', MUTED = '#5B6676', HAIR = '#DCE3EC', PANEL = '#EEF2F7'
+const GOLD = '#F2694B', GOLD_TXT = '#C2452A', STONE = '#8A96A8', TRACK = '#EEF2F7'
 const SERIF = "'Cormorant Garamond', serif"
 const exact: CSSProperties = { WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }
 const eyebrow: CSSProperties = { fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase' }
 const pageStyle: CSSProperties = { width: 816, height: 1056, boxSizing: 'border-box', background: '#fff', fontFamily: 'Manrope, sans-serif', color: BODY, padding: '46px 60px 40px', display: 'flex', flexDirection: 'column', gap: 16, ...exact }
+
+// ---------- Frases editables ----------
+// Las frases automáticas se pueden cambiar a mano para un niño y una evaluación ("Editar textos").
+// Se guardan en score.texts; vacío = vuelve al texto automático. Los datos (%, edades, nivel) no se editan.
+interface TextCtx { on: boolean; texts: Record<string, string>; save: (k: string, v: string) => void }
+const TextEdit = createContext<TextCtx>({ on: false, texts: {}, save: () => {} })
+
+function Txt({ k, def, children, style }: { k: string; def: string; children?: ReactNode; style?: CSSProperties }) {
+  const { on, texts, save } = useContext(TextEdit)
+  const custom = texts[k]?.trim() ? texts[k] : null
+  const [v, setV] = useState(custom ?? def)
+  useEffect(() => { setV(custom ?? def) }, [custom, def])
+  const shown = <span style={style}>{custom ?? children ?? def}</span>
+  if (!on) return shown
+  return (
+    <>
+      <span className="screen-only" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <textarea aria-label="Editar frase" value={v} rows={Math.max(2, Math.ceil(v.length / 60))} onChange={(e) => setV(e.target.value)}
+          onBlur={() => save(k, v.trim() === def.trim() ? '' : v)}
+          style={{ width: '100%', boxSizing: 'border-box', border: '1px dashed #D9C9A8', background: '#FFFBEB', fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.5, padding: '6px 8px', resize: 'vertical', color: BODY }} />
+        {custom && <button onClick={() => save(k, '')} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, fontSize: 12, fontWeight: 700, color: '#0A6FA8', cursor: 'pointer' }}>↺ Volver al texto automático</button>}
+      </span>
+      <span className="print-only">{shown}</span>
+    </>
+  )
+}
 
 function Header({ right }: { right: string }) {
   return (
@@ -110,7 +138,7 @@ function Header({ right }: { right: string }) {
         <span style={{ fontWeight: 700, color: INK }}>Informe de desarrollo motor</span>
         <span style={{ color: MUTED }}>{right}</span>
       </div>
-      <div style={{ height: 1, background: GOLD }} />
+      <div style={{ height: 2, background: GOLD, ...exact }} />
     </div>
   )
 }
@@ -135,7 +163,7 @@ function LevelScale({ cur, prev, labels }: { cur: Result; prev?: Result; labels:
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ position: 'relative', height: 40 }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 28, display: 'flex', gap: 2, height: 8 }}>
-          {SEGMENTS.map((w, i) => <div key={i} style={{ flex: `${w} 1 0`, background: i === active ? GOLD : '#E3DCCF', ...exact }} />)}
+          {SEGMENTS.map((w, i) => <div key={i} style={{ flex: `${w} 1 0`, background: i === active ? GOLD : '#D5DDE8', ...exact }} />)}
         </div>
         {prevX !== null && (
           <div style={{ position: 'absolute', left: `${prevX}%`, top: 0, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
@@ -167,7 +195,7 @@ function AreaCard({ title, cur, prev, sub }: { title: string; cur: Result; prev?
   const best = [...skills].sort((a, b) => b.pct - a.pct)[0]
   const line = full.length === skills.length ? 'Domina por completo todas las habilidades del área.'
     : full.length ? `Domina por completo ${list(full)}.`
-    : best ? `Su habilidad más lograda es ${best.skill.name.toLowerCase()} (${Math.round(best.pct)} %).` : ''
+    : best ? `La habilidad mejor desarrollada es ${best.skill.name.toLowerCase()} (${Math.round(best.pct)} %).` : ''
   return (
     <div style={{ border: `1px solid ${HAIR}`, padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -182,16 +210,18 @@ function AreaCard({ title, cur, prev, sub }: { title: string; cur: Result; prev?
         <div style={{ display: 'flex', height: 14, background: TRACK, ...exact }}>
           <div style={{ width: `${base}%`, height: '100%', background: INK, ...exact }} />
           {delta !== null && delta > 0 && <div style={{ width: `${delta}%`, height: '100%', background: GOLD, ...exact }} />}
-          {delta !== null && delta < 0 && <div style={{ width: `${-delta}%`, height: '100%', background: '#CFC8BA', ...exact }} />}
+          {delta !== null && delta < 0 && <div style={{ width: `${-delta}%`, height: '100%', background: '#C9D2DE', ...exact }} />}
         </div>
       </div>
-      {line && <span style={{ fontSize: 13, lineHeight: 1.5, color: BODY }}>{line}</span>}
+      {line && <Txt k={`area-${sub}`} def={line} style={{ fontSize: 13, lineHeight: 1.5, color: BODY }} />}
     </div>
   )
 }
 
 // ---------- Edad motora frente a edad real ----------
 const ageShort = (m: number) => { const y = Math.floor(m / 12), mm = m % 12; return mm ? `${y} a ${mm} m` : plural(y, 'año', 'años') }
+/** Edad con las palabras completas (para la etiqueta resaltada y las diferencias, donde hay espacio). */
+const ageLong = (m: number) => { const y = Math.floor(m / 12), mm = m % 12; return [y ? plural(y, 'año', 'años') : '', mm ? plural(mm, 'mes', 'meses') : ''].filter(Boolean).join(' ') || '0 meses' }
 function aeInfo(ae: string | null) {
   if (!ae) return null
   if (ae.startsWith('>')) { const m = Math.ceil(aeToMonths(ae) / 12) * 12; return { m, label: `más de ${plural(m / 12, 'año', 'años')}`, gt: true, lt: false } }
@@ -219,17 +249,17 @@ function AgeTimeline({ tests, overMax }: { tests: TestData[]; overMax: boolean }
   for (let m = lo; m <= hi; m += step) ticks.push(m)
   const two = tests.length > 1
   const anchorFor = (px: number): { x: number; anchor: 'start' | 'middle' | 'end' } => (px > X1 - 50 ? { x: px + 8, anchor: 'end' } : px < X0 + 20 ? { x: px - 6, anchor: 'start' } : { x: px, anchor: 'middle' })
-  const pill = overMax ? `Edad de comparación · ${ageShort(nowAge)}` : `Edad actual · ${ageShort(nowAge)}`
+  const pill = overMax ? `Edad de comparación · ${ageLong(nowAge)}` : `Edad actual · ${ageLong(nowAge)}`
   const pillW = pill.length * 6.9 + 26
   const pillX = Math.max(0, Math.min(W - pillW, x(nowAge) - pillW / 2))
   const rowY = [52, 98, 144]
-  const diffText = (d: number, open: boolean) => (d === 0 ? 'igual a su edad' : `${d > 0 ? '+' : '−'}${ageShort(Math.abs(d))}${open ? ' o más' : ''}`)
+  const diffText = (d: number, open: boolean) => (d === 0 ? 'igual a su edad' : `${d > 0 ? '+' : '−'}${ageLong(Math.abs(d))}${open ? ' o más' : ''}`)
 
   const Dots = ({ y, pts, gold }: { y: number; pts: ({ m: number; label: string; gt: boolean } | null)[]; gold?: boolean }) => {
     const p0 = two ? pts[0] : null, p1 = pts[pts.length - 1]
     return (
       <g>
-        {p0 && p1 && <line x1={x(p0.m)} y1={y} x2={x(p1.m)} y2={y} stroke="#CFC8BA" strokeWidth={2} />}
+        {p0 && p1 && <line x1={x(p0.m)} y1={y} x2={x(p1.m)} y2={y} stroke="#C9D2DE" strokeWidth={2} />}
         {p0 && <circle cx={x(p0.m)} cy={y} r={5} fill="#fff" stroke={STONE} strokeWidth={2} />}
         {p1 && <circle cx={x(p1.m)} cy={y} r={6.5} fill={gold ? GOLD : INK} />}
         {p1?.gt && <path d={`M${x(p1.m) + 11} ${y - 5} L${x(p1.m) + 17} ${y} L${x(p1.m) + 11} ${y + 5}`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
@@ -240,9 +270,9 @@ function AgeTimeline({ tests, overMax }: { tests: TestData[]; overMax: boolean }
   }
 
   return (
-    <svg width={W} height={196} viewBox={`0 0 ${W} 196`} role="img" aria-label="Edad motora frente a edad real" style={{ display: 'block' }}>
-      <g stroke="#EEE9DF" strokeWidth={1}>{ticks.map((m) => <line key={m} x1={x(m)} y1={28} x2={x(m)} y2={172} />)}</g>
-      <line x1={X0} y1={172} x2={X1} y2={172} stroke="#B5AD9E" strokeWidth={1} />
+    <svg width={W} height={196} viewBox={`0 0 ${W} 196`} role="img" aria-label="Edad motora frente a edad cronológica" style={{ display: 'block' }}>
+      <g stroke="#E4EAF1" strokeWidth={1}>{ticks.map((m) => <line key={m} x1={x(m)} y1={28} x2={x(m)} y2={172} />)}</g>
+      <line x1={X0} y1={172} x2={X1} y2={172} stroke="#A9B4C3" strokeWidth={1} />
       <g fontFamily="Manrope, sans-serif" fontSize={12} fill={MUTED}>
         {ticks.map((m, i) => <text key={m} x={x(m)} y={190} textAnchor={i === ticks.length - 1 ? 'end' : 'middle'}>{i === ticks.length - 1 ? `${m / 12} años` : m / 12}</text>)}
       </g>
@@ -250,7 +280,7 @@ function AgeTimeline({ tests, overMax }: { tests: TestData[]; overMax: boolean }
       <rect x={pillX} y={1} width={pillW} height={23} rx={11.5} fill="#fff" stroke={GOLD} strokeWidth={1.5} />
       <text x={pillX + pillW / 2} y={17} fontFamily="Manrope, sans-serif" fontSize={12} fontWeight={700} fill={GOLD_TXT} textAnchor="middle">{pill}</text>
       <g fontFamily="Manrope, sans-serif">
-        <text x={0} y={rowY[0] - 4} fontSize={14} fontWeight={700} fill={INK}>{overMax ? 'Edad de comparación' : 'Edad real'}</text>
+        <text x={0} y={rowY[0] - 4} fontSize={14} fontWeight={700} fill={INK}>{overMax ? 'Edad de comparación' : 'Edad cronológica'}</text>
         <text x={0} y={rowY[0] + 13} fontSize={12} fill={MUTED}>{two ? 'en cada test' : 'el día del test'}</text>
         <Dots y={rowY[0]} gold pts={chrono.map((c) => (c === null ? null : { m: c, label: ageShort(c), gt: false }))} />
         {rows.map((r, i) => {
@@ -312,12 +342,12 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
             <span style={{ ...eyebrow, color: MUTED }}>Nivel general</span>
             <span style={{ fontFamily: SERIF, fontSize: 38, fontWeight: 600, lineHeight: 1.05, color: INK, whiteSpace: 'nowrap' }}>{r.rating?.es ?? '—'}</span>
           </div>
-          <div style={{ width: 1, alignSelf: 'stretch', background: '#DCD5C7' }} />
+          <div style={{ width: 1, alignSelf: 'stretch', background: '#CDD6E2' }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, lineHeight: 1.5 }}>
             {r.rating
-              ? <span>{name} tiene un desarrollo motor <strong style={{ color: INK }}>{expectation(r)}</strong> para su edad.</span>
+              ? <Txt k="nivel-1" def={`${name} tiene un desarrollo motor ${expectation(r)} para su edad.`}>{name} tiene un desarrollo motor <strong style={{ color: INK }}>{expectation(r)}</strong> para su edad.</Txt>
               : <span>No se pudo calcular el nivel general: revisa la fecha de nacimiento, el sexo y las tablas en Ajustes.</span>}
-            <span>{change}</span>
+            <Txt k="nivel-2" def={change} />
           </div>
         </div>
         {r.gmq !== null && <LevelScale cur={r} prev={prev?.result} labels={labels} />}
@@ -338,7 +368,7 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16 }}>
-          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 600, color: INK, lineHeight: 1.1 }}>Edad motora frente a edad real</span>
+          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 600, color: INK, lineHeight: 1.1 }}>Edad motora frente a edad cronológica</span>
           {prev && (
             <div style={{ display: 'flex', gap: 16, fontSize: 12, color: MUTED, alignItems: 'center', whiteSpace: 'nowrap' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: '50%', border: `2px solid ${STONE}`, background: '#fff' }} />{labels[0]}</span>
@@ -347,11 +377,11 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
           )}
         </div>
         <AgeTimeline tests={tests} overMax={r.overMax} />
-        <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+        <Txt k="edad-nota" style={{ fontSize: 13, lineHeight: 1.5 }} def={r.overMax ? 'Mayor de 10 años: se compara con la edad máxima de las normas (10 años 11 meses).' : 'La línea coral es su edad cronológica de hoy: a la derecha, niños mayores; a la izquierda, menores.'}>
           {r.overMax
             ? <>Mayor de 10 años: se compara con la edad máxima de las normas (10 años 11 meses).</>
-            : <>La línea dorada es su edad de hoy: a la derecha, niños <strong style={{ color: INK }}>mayores</strong>; a la izquierda, menores.</>}
-        </span>
+            : <>La línea coral es su edad cronológica de hoy: a la derecha, niños <strong style={{ color: INK }}>mayores</strong>; a la izquierda, menores.</>}
+        </Txt>
       </div>
 
       <div style={{ marginTop: 'auto' }}><Footer kid={kid} date={cur.date} page={1} total={total} /></div>
@@ -474,16 +504,17 @@ function PageVisual({ kid, date, rows }: { kid: Kid; date: string; rows: VisualR
 }
 
 /** Informe completo de un niño: 2 páginas tamaño carta, y una 3.ª si este celular tiene su registro visual. */
-export function ReportPages({ kid, tests, sessionId, editable, n }: { kid: Kid; tests: TestData[]; sessionId: string; editable: boolean; n: number }) {
+export function ReportPages({ kid, tests, sessionId, editable, n, editTexts = false }: { kid: Kid; tests: TestData[]; sessionId: string; editable: boolean; n: number; editTexts?: boolean }) {
   const rows = visualRows(useKidVisual(sessionId, kid.id))
   const total = rows.length ? 3 : 2
   const cur = tests[tests.length - 1]
+  const ctx: TextCtx = { on: editable && editTexts, texts: cur.score?.texts ?? {}, save: (k, v) => setReportText(sessionId, kid.id, { texts: { [k]: v } }) }
   return (
-    <>
+    <TextEdit.Provider value={ctx}>
       <PageSummary kid={kid} tests={tests} n={n} total={total} />
       <PageDetail kid={kid} tests={tests} sessionId={sessionId} editable={editable} n={n} total={total} />
       {rows.length > 0 && <PageVisual kid={kid} date={cur.date} rows={rows} />}
-    </>
+    </TextEdit.Provider>
   )
 }
 
@@ -494,6 +525,7 @@ export function ReportScreen() {
   const { sessions, kids, scores, norms } = useStore()
   const [scale, setScale] = useState(1)
   const [busy, setBusy] = useState(false)
+  const [editTexts, setEditTexts] = useState(false)
   useEffect(() => {
     const fit = () => setScale(Math.min(1, (window.innerWidth - 16) / 816))
     fit(); window.addEventListener('resize', fit)
@@ -530,19 +562,20 @@ export function ReportScreen() {
         <button className="icon-btn light" aria-label="Volver" onClick={() => nav(kidId ? `/sesion/${s.id}/resultados/${kidId}` : `/sesion/${s.id}/resultados`)}>✕</button>
         <span style={{ flex: 1, fontWeight: 900, fontSize: 16, minWidth: 120 }}>{kidId ? 'Informe gráfico' : `Informes del grupo (${kidList.length})`}</span>
         <button style={{ ...btn, background: '#F4F7FA', color: '#1B2733' }} onClick={suggest}>Sugerir texto</button>
+        <button aria-pressed={editTexts} style={{ ...btn, ...(editTexts ? { background: '#FEF3C7', color: '#92400E', boxShadow: 'inset 0 0 0 2px #F59E0B' } : { background: '#F4F7FA', color: '#1B2733' }) }} onClick={() => setEditTexts((x) => !x)}>{editTexts ? 'Listo con los textos' : 'Editar textos'}</button>
         {kidId && <button style={{ ...btn, background: '#F4F7FA', color: '#1B2733' }} onClick={() => nav(`/sesion/${s.id}/registro/${kidId}`)}>Registro visual</button>}
         <button style={{ ...btn, background: '#0B7A61', color: '#fff' }} disabled={busy} onClick={excel}>{busy ? 'Generando…' : `Excel de ${[...new Set(kidList.map((k) => folderLabel(k.folderId)))].join(' + ')}`}</button>
         <button style={{ ...btn, background: '#0A6FA8', color: '#fff' }} onClick={() => window.print()}>PDF / Imprimir</button>
       </div>
       <div className="no-print" style={{ padding: '8px 12px', fontSize: 13, color: '#33414E' }}>
-        Cada informe tiene 2 páginas, y una 3.ª con el registro visual si este celular tiene sus fotos (botón “Registro visual” en el informe de cada niño). Toca “Sugerir texto” para un borrador de conclusiones y recomendaciones, y edítalo en los recuadros amarillos de la página 2. Para el PDF, elige “Guardar como PDF” en la ventana de impresión.
+        Cada informe tiene 2 páginas, y una 3.ª con el registro visual si este celular tiene sus fotos (botón “Registro visual” en el informe de cada niño). Toca “Sugerir texto” para un borrador de conclusiones y recomendaciones, y edítalo en los recuadros amarillos de la página 2. Con “Editar textos” también puedes cambiar las frases automáticas de la página 1 (solo para este niño y esta evaluación). Para el PDF, elige “Guardar como PDF” en la ventana de impresión.
       </div>
       <div className="report-wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '8px 8px 24px' }}>
         {kidList.map((k) => {
           const t = kidTests(k, s, sessions, scores, norms)
           return (
             <div key={k.id} className="report-scale" style={{ zoom: scale, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <ReportPages kid={k} tests={t} sessionId={s.id} editable n={evalNumber(k, s, sessions, scores)} />
+              <ReportPages kid={k} tests={t} sessionId={s.id} editable editTexts={editTexts} n={evalNumber(k, s, sessions, scores)} />
             </div>
           )
         })}

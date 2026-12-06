@@ -55,6 +55,8 @@ export interface Score {
   marks: Record<string, [Mark, Mark]>
   conclusions?: string
   suggestions?: string
+  /** Frases del informe cambiadas a mano por el evaluador (clave de la frase → texto). Vacío = texto automático. */
+  texts?: Record<string, string>
   ownerId: string
   createdAt: number
 }
@@ -294,14 +296,15 @@ export function setMarks(sessionId: string, kidId: string, key: string, value: [
 }
 
 /** Guarda las conclusiones y sugerencias del informe de un niño. */
-export function setReportText(sessionId: string, kidId: string, patch: { conclusions?: string; suggestions?: string }) {
+export function setReportText(sessionId: string, kidId: string, patch: { conclusions?: string; suggestions?: string; texts?: Record<string, string> }) {
   const id = scoreId(sessionId, kidId)
   const existing = state.scores.find((x) => x.id === id)
   if (db) {
     const base = existing ? {} : { id, sessionId, kidId, createdAt: Date.now(), marks: {} }
     bg(setDoc(doc(db, 'scores', id), { ...base, ownerId: uid(), ...patch }, { merge: true }))
   } else {
-    const sc: Score = existing ? { ...existing, ...patch } : { id, sessionId, kidId, ownerId: uid(), createdAt: Date.now(), marks: {}, ...patch }
+    const merged = patch.texts ? { ...patch, texts: { ...(existing?.texts ?? {}), ...patch.texts } } : patch
+    const sc: Score = existing ? { ...existing, ...merged } : { id, sessionId, kidId, ownerId: uid(), createdAt: Date.now(), marks: {}, ...merged }
     saveLocal({ scores: [...state.scores.filter((x) => x.id !== id), sc] })
   }
 }
