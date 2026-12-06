@@ -8,6 +8,7 @@ import { ageText, isOverMax } from './age'
 import { Sheet, Icon, Top } from './ui'
 import { useCanInstall, installApp, isInstalled } from './install'
 import { exportFolder } from './exports'
+import { exportPhotosZip, importPhotosZip } from './photos'
 
 const NONE = 'sin'
 const plural = (n: number) => `${n} ${n === 1 ? 'niño' : 'niños'}`
@@ -121,6 +122,7 @@ export function FolderView() {
 
       {kidSheet?.view === 'menu' && (
         <Sheet title={kidSheet.kid.name} onClose={() => setKidSheet(null)}>
+          <button className="btn primary" onClick={() => nav(`/nino/${kidSheet.kid.id}/evaluaciones`)}>Evaluaciones e informes</button>
           <button className="btn soft" onClick={() => nav(`/nino/${kidSheet.kid.id}`)}>Editar datos</button>
           <button className="btn soft" onClick={() => setKidSheet({ ...kidSheet, view: 'move' })}>Mover a otra carpeta</button>
           {!isNone && <button className="btn soft" onClick={() => moveTo(null)}>Quitar de la carpeta</button>}
@@ -273,6 +275,43 @@ export function KidForm() {
 }
 
 // ---------------- Ajustes ----------------
+/** Copia de las fotos del registro visual (con marcas y leyendas): viven solo en este celular. */
+function PhotoBackup() {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
+  const download = async () => {
+    setBusy(true)
+    try {
+      const { blob, count } = await exportPhotosZip()
+      if (!count) { setMsg({ kind: 'warn', text: 'Todavía no hay fotos del registro visual en este celular.' }); return }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `fotos-registro-visual-${new Date().toISOString().slice(0, 10)}.zip`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      setMsg({ kind: 'ok', text: `Copia descargada: ${count} fotos con sus marcas. Guárdala en tu Drive.` })
+    } catch { setMsg({ kind: 'warn', text: 'No se pudo armar la copia de las fotos.' }) } finally { setBusy(false) }
+  }
+  const restore = async (file: File | undefined) => {
+    if (!file) return
+    setBusy(true)
+    try { setMsg({ kind: 'ok', text: `Copia cargada: ${await importPhotosZip(file)} fotos.` }) }
+    catch (e) { setMsg({ kind: 'warn', text: e instanceof Error ? e.message : 'No se pudo leer el archivo.' }) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <div className="section-title">Fotos del registro visual</div>
+      <div className="banner info">Las fotos de la página 3, con sus marcas y leyendas, están guardadas solo en este celular. Descarga una copia de vez en cuando y guárdala en tu Drive; con ella las recuperas en este u otro celular.</div>
+      <button className="btn primary" disabled={busy} onClick={download}>{busy ? 'Un momento…' : 'Descargar copia de las fotos'}</button>
+      <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
+        Cargar una copia de las fotos
+        <input type="file" accept=".zip,application/zip" disabled={busy} style={{ display: 'none' }} onChange={(e) => { restore(e.target.files?.[0]); e.target.value = '' }} />
+      </label>
+      {msg && <div className={`banner ${msg.kind}`}>{msg.text}</div>}
+    </>
+  )
+}
+
 export function Settings() {
   const { mode, user, folders, kids, norms } = useStore()
   const [normMsg, setNormMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
@@ -330,13 +369,14 @@ export function Settings() {
         {normMsg && <div className={`banner ${normMsg.kind}`}>{normMsg.text}</div>}
         <InstallBlock />
         <div className="section-title">Respaldo</div>
-        <div className="banner info">Guarda una copia de tus carpetas y niños ({folders.length} carpetas, {plural(kids.length)}) en un archivo. Puedes subirlo a tu Drive.</div>
+        <div className="banner info">Guarda una copia de tus carpetas y niños (sin fotos) ({folders.length} carpetas, {plural(kids.length)}) en un archivo. Puedes subirlo a tu Drive.</div>
         <button className="btn primary" onClick={download}>Descargar respaldo</button>
         <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           Cargar un respaldo
           <input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => restore(e.target.files?.[0])} />
         </label>
         {msg && <div className={`banner ${msg.kind}`}>{msg.text}</div>}
+        <PhotoBackup />
         <div className="section-title">Versión</div>
         <div className="meta" style={{ color: 'var(--muted)', fontSize: 14 }}>Etapa 5 · Excel e informes</div>
       </main>

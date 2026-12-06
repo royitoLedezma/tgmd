@@ -66,13 +66,13 @@ export const SKILLS: Skill[] = [
     { short: 'Pie de apoyo junto al balón', full: 'El pie que no patea está ubicado al lado o un poco detrás del balón.' },
     { short: 'Patea con empeine o punta', full: 'Patea el balón con la parte frontal del pie (empeine) o con la punta del pie.' },
   ] },
-  { id: 'lanzar', name: 'Lanzar', sheetName: 'Lanzar por encima del brazo', subtest: 'obj', criteria: [
+  { id: 'lanzar', name: 'Lanzar por encima', sheetName: 'Lanzar por encima del brazo', subtest: 'obj', criteria: [
     { short: 'Brazo atrás y arriba', full: 'Inicia con un movimiento hacia atrás y por encima de su brazo/mano.' },
     { short: 'Rota cadera y hombros', full: 'Rota la cadera y los hombros a un punto donde el lado con el que no está lanzando se dirige hacia la pared.' },
     { short: 'Pisa con el pie opuesto', full: 'Transfiere el peso pisando con el pie opuesto.' },
     { short: 'Sigue el movimiento en diagonal', full: 'Hay un “follow-through” o seguimiento una vez lanzada la pelota. Suelta la pelota mientras su brazo se mueve en diagonal al cuerpo hacia el lado que no lanzó.' },
   ] },
-  { id: 'rodar', name: 'Rodar', sheetName: 'Lanzar por debajo del brazo', subtest: 'obj', criteria: [
+  { id: 'rodar', name: 'Lanzar por debajo', sheetName: 'Lanzar por debajo del brazo', subtest: 'obj', criteria: [
     { short: 'Mano atrás, pecho a los conos', full: 'La mano preferida hace un movimiento hacia atrás llevando la pelota detrás del tronco, mientras su pecho está en dirección a los conos.' },
     { short: 'Pisa con el pie opuesto', full: 'Pisa en dirección frontal a los conos, con el pie opuesto a la mano con la que lanza.' },
     { short: 'Flexiona las rodillas', full: 'Flexiona las rodillas.' },

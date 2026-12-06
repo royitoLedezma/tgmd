@@ -182,3 +182,48 @@ export function useBlobUrl(blob: Blob | undefined): string | null {
   }, [blob])
   return url
 }
+
+// ---------- Copia de seguridad de fotos, marcas y leyendas (archivo .zip) ----------
+// Las fotos viven solo en este celular: esta copia permite pasarlas a Drive o a otro celular.
+interface PhotoMeta extends Omit<Photo, 'blob'> { file: string }
+
+export async function exportPhotosZip(): Promise<{ blob: Blob; count: number }> {
+  const { default: JSZip } = await import('jszip')
+  const [photos, notes] = await Promise.all([
+    tx<Photo[]>(['photos'], 'readonly', (t) => t.objectStore('photos').getAll()),
+    tx<SkillNote[]>(['notes'], 'readonly', (t) => t.objectStore('notes').getAll()),
+  ])
+  const zip = new JSZip()
+  const meta: PhotoMeta[] = photos.map((p, i) => {
+    const file = `fotos/${i + 1}.jpg`
+    zip.file(file, p.blob)
+    const { blob: _blob, ...rest } = p
+    void _blob
+    return { ...rest, file }
+  })
+  zip.file('registro-visual.json', JSON.stringify({ version: 1, photos: meta, notes }, null, 1))
+  return { blob: await zip.generateAsync({ type: 'blob' }), count: photos.length }
+}
+
+/** Carga una copia: agrega las fotos y notas (si ya existe la misma foto, la reemplaza). */
+export async function importPhotosZip(file: File): Promise<number> {
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(file)
+  const json = zip.file('registro-visual.json')
+  if (!json) throw new Error('Ese archivo no es una copia del registro visual.')
+  const data = JSON.parse(await json.async('string')) as { photos: PhotoMeta[]; notes: SkillNote[] }
+  const photos: Photo[] = []
+  for (const m of data.photos ?? []) {
+    const f = zip.file(m.file)
+    if (!f) continue
+    const { file: _file, ...rest } = m
+    void _file
+    photos.push({ ...rest, blob: new Blob([await f.async('arraybuffer')], { type: 'image/jpeg' }) })
+  }
+  await tx(['photos', 'notes'], 'readwrite', (t) => {
+    photos.forEach((p) => t.objectStore('photos').put(p))
+    ;(data.notes ?? []).forEach((n) => t.objectStore('notes').put(n))
+  })
+  changed()
+  return photos.length
+}

@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useStore, scoreId } from './store'
 import { critKey, errorLabel, errorVariants } from './errors'
 import { SKILLS, skillById, type Skill } from './skills'
-import { Top } from './ui'
+import { Top, goBack } from './ui'
 import { dateText } from './sessions'
 import { VISUAL_SKILLS, phaseName, phasesOf } from './phases'
 import { MARK_COLORS, MARK_WIDTHS, MarkHandles, Marks, markAt, dragHandle, handles, hits, lastStyle, moveMark, newEllipse, newLine, pinchMark, rememberStyle, turnMarks, type Handle, type Mark, type MarkColor, type MarkWidth } from './marks'
@@ -84,7 +84,7 @@ export function VisualScreen() {
 
   return (
     <>
-      <Top title="Registro visual" sub={`${kid.name} · ${dateText(s.date)}`} back={`/sesion/${s.id}/informe/${kid.id}`} />
+      <Top title="Registro visual" sub={`${kid.name} · ${dateText(s.date)}`} back={`/sesion/${s.id}/informe/${kid.id}`} smartBack />
       <main className="content">
         <div className="banner info">
           Saca cada foto desde el reproductor de la prueba (botón de cámara) y elige la fase. Luego toca una foto para marcar los errores de la habilidad con círculos o líneas. Las fotos quedan solo en este celular.
@@ -187,6 +187,7 @@ export function MarkEditor() {
   const [choosing, setChoosing] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
+  const [assignTo, setAssignTo] = useState<string | null>(null) // marca suelta que recibirá el error elegido
   const [photo, setPhoto] = useState<Photo | null | undefined>(undefined)
   const [marks, setMarks] = useState<Mark[]>([])
   const [sel, setSel] = useState<string | null>(null)
@@ -309,10 +310,16 @@ export function MarkEditor() {
     if (!skill) return
     saveNote(id, kidId, skillId, { labels: { [key]: text.trim().slice(0, 40) || errorVariants(skillId, key, skill.criteria)[0] } })
   }
+  const assign = (markId: string, key: string) => { save(marks.map((m) => (m.id === markId ? { ...m, err: key } : m))); setSel(markId) }
+  // Con una marca suelta elegida (sin error), el error se le asigna; si no, se pone uno nuevo tocando la foto.
   const pickErr = (key: string) => {
     if (!skill) return
-    setSel(null); setEditing(null)
+    setEditing(null)
+    const target = selected && !selected.err ? selected.id : null
+    setAssignTo(target)
+    if (!target) setSel(null)
     if (errorVariants(skillId, key, skill.criteria).length > 1 && !note?.labels?.[key]) { setChoosing(key); setPending(null) }
+    else if (target) { setChoosing(null); setPending(null); assign(target, key) }
     else { setChoosing(null); setPending(key) }
   }
   const addOther = () => {
@@ -353,12 +360,12 @@ export function MarkEditor() {
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#0F1720' }}>
       <header style={{ background: '#fff', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button className="icon-btn light" aria-label="Volver al registro visual" onClick={() => nav(back)}>✕</button>
+        <button className="icon-btn light" aria-label="Volver" onClick={() => goBack(nav, back)}>✕</button>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
           <span style={{ fontSize: 17, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{skill.name} · {phaseName(skillId, phase)}</span>
           <span style={{ fontSize: 13, color: 'var(--muted)' }}>{kid?.name}</span>
         </div>
-        <button className="icon-btn light" aria-label="Listo" onClick={() => nav(back)} style={{ width: 'auto', padding: '0 12px', fontWeight: 900 }}>Listo</button>
+        <button className="icon-btn light" aria-label="Listo" onClick={() => goBack(nav, back)} style={{ width: 'auto', padding: '0 12px', fontWeight: 900 }}>Listo</button>
       </header>
       <div role="tablist" aria-label="Fases" style={{ display: 'flex', gap: 4, padding: '0 10px 8px', background: '#fff', borderBottom: '1px solid var(--line)' }}>
         {phases.map((ph) => {
@@ -390,6 +397,7 @@ export function MarkEditor() {
         <div style={{ fontSize: 13, color: pending ? '#9A3412' : 'var(--muted)', fontWeight: pending ? 900 : 400, textAlign: 'center', minHeight: 34 }}>
           {pending ? `Toca la foto donde se ve «${pendingLabel}».`
             : choosing ? 'Elige cómo se ve este error en las fotos.'
+            : selected && !selected.err && errs.length ? 'Marca sin error: toca un error de la lista para asignárselo, o ajústala.'
             : !selected ? (errs.length ? 'Toca un error de la lista y luego la foto donde se ve. Toca una marca para ajustarla.' : marks.length ? 'Toca una marca para elegirla, o agrega otra.' : 'Agrega un círculo o una línea.')
             : selected.type === 'ellipse' ? 'Arrastra el óvalo para moverlo. Los puntos de la derecha y de abajo lo deforman; el de arriba lo gira. Con dos dedos lo agrandas.'
               : 'Arrastra la línea para moverla. Arrastra un extremo para alargarla o cambiar su dirección.'}
@@ -406,7 +414,7 @@ export function MarkEditor() {
             <span style={{ fontSize: 13, fontWeight: 900, color: '#9A3412' }}>¿Qué se ve en la foto?</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {choosingVariants.map((v) => (
-                <button key={v} onClick={() => { saveLabel(choosing, v); setChoosing(null); setPending(choosing) }}
+                <button key={v} onClick={() => { saveLabel(choosing, v); setChoosing(null); if (assignTo) { assign(assignTo, choosing); setAssignTo(null) } else setPending(choosing) }}
                   style={{ minHeight: 40, borderRadius: 20, padding: '4px 14px', border: '2px solid #C2410C', background: '#fff', color: '#9A3412', fontSize: 14, fontWeight: 900 }}>{v}</button>
               ))}
             </div>
@@ -475,13 +483,16 @@ export function MarkEditor() {
             <button onClick={() => { save(marks.filter((m) => m.id !== selected.id)); setSel(null) }}
               style={{ ...tool, color: '#C2410C' }}>Borrar marca</button>
           )}
+          {selected?.err && (
+            <button onClick={() => save(marks.map((m) => (m.id === selected.id ? { ...m, err: undefined } : m)))} style={tool}>Quitar error</button>
+          )}
           <PickImage aria="Reemplazar foto por otra del celular" style={{ ...tool, marginLeft: selected ? 0 : undefined }} onImage={async (img) => {
             const keep = marks.length > 0 && !window.confirm('¿Quitar las marcas de la foto anterior?\n\nAceptar: la foto nueva queda sin marcas.\nCancelar: se conservan las marcas.')
             await savePhoto({ sessionId: id, kidId, skillId, phase, ...img, ...(keep ? { marks } : {}) })
             const p = await getPhoto(photo.id)
             setPhoto(p ?? null); setMarks(p?.marks ?? []); setSel(null)
           }}>Reemplazar foto</PickImage>
-          <button onClick={async () => { if (window.confirm('¿Borrar esta foto del registro visual?')) { await deletePhoto(photo.id); nav(back) } }}
+          <button onClick={async () => { if (window.confirm('¿Borrar esta foto del registro visual?')) { await deletePhoto(photo.id); goBack(nav, back) } }}
             style={{ marginLeft: 'auto', border: 'none', background: 'none', color: '#C2410C', fontSize: 13, fontWeight: 900, height: 40 }}>Borrar foto</button>
         </div>
       </div>

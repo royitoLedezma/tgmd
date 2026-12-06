@@ -4,7 +4,7 @@ import { FolderList, FolderView, KidForm, Settings, Login } from './screens'
 import { SessionList, SessionView } from './sessions'
 import { Recorder } from './recorder'
 import { ScoreKids, ScoreSkill } from './scoring'
-import { ResultList, ResultView } from './results'
+import { ResultList, ResultView, KidEvaluations } from './results'
 import { ReportScreen } from './report'
 import { VisualScreen, MarkEditor } from './visual'
 import { BottomNav } from './ui'
@@ -26,6 +26,7 @@ function Shell() {
         <Route path="/carpeta/:id" element={<FolderView />} />
         <Route path="/nino/nuevo" element={<KidForm />} />
         <Route path="/nino/:id" element={<KidForm />} />
+        <Route path="/nino/:id/evaluaciones" element={<KidEvaluations />} />
         <Route path="/sesiones" element={<SessionList />} />
         <Route path="/sesion/:id" element={<SessionView />} />
         <Route path="/sesion/:id/grabar" element={<Recorder />} />

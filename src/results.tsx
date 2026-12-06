@@ -86,6 +86,7 @@ function SubCard({ title, color, ink, r }: { title: string; color: string; ink: 
 export function ResultView() {
   const { id = '', kidId = '' } = useParams()
   const { sessions, kids, scores, norms } = useStore()
+  const nav = useNavigate()
   const s = sessions.find((x) => x.id === id)
   const kid = kids.find((k) => k.id === kidId)
   if (!s || !kid) return (<><Top title="Resultados" back={`/sesion/${id}/resultados`} /><main className="content"><div className="empty">No se encontró.</div></main></>)
@@ -94,11 +95,10 @@ export function ResultView() {
   const next = addMonths(s.date, 3)
   const earliest = addMonths(s.date, 1)
   const nextIsPast = dateFromIso(next) < new Date()
-  const nav = useNavigate()
 
   return (
     <>
-      <Top title={kid.name} sub={`Test del ${dateText(s.date)}`} back={`/sesion/${s.id}/resultados`} />
+      <Top title={kid.name} sub={`Test del ${dateText(s.date)}`} back={`/sesion/${s.id}/resultados`} smartBack />
       <main className="content" style={{ gap: 12 }}>
         <div className="card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
           <span className="meta">Edad en la fecha del test</span>
@@ -151,6 +151,42 @@ export function ResultView() {
             <span className="meta">Se puede tomar desde el {dateText(earliest)} (mínimo 1 mes)</span>
           </span>
         </div>
+      </main>
+    </>
+  )
+}
+
+// ---------------- Evaluaciones de un niño (atajo desde la carpeta) ----------------
+export function KidEvaluations() {
+  const { id = '' } = useParams()
+  const nav = useNavigate()
+  const { sessions, kids, scores, norms } = useStore()
+  const kid = kids.find((k) => k.id === id)
+  if (!kid) return (<><Top title="Evaluaciones" back="/" /><main className="content"><div className="empty">No se encontró a este niño.</div></main></>)
+  const list = sessions.filter((s) => s.kidIds.includes(kid.id)).sort((a, b) => b.date.localeCompare(a.date))
+  const folderBack = kid.folderId ? `/carpeta/${kid.folderId}` : '/'
+  return (
+    <>
+      <Top title={kid.name} sub="Evaluaciones e informes" back={folderBack} smartBack />
+      <main className="content">
+        {list.length === 0 && <div className="empty">Este niño todavía no está en ninguna sesión.</div>}
+        {list.map((s) => {
+          const sc = scores.find((x) => x.id === scoreId(s.id, kid.id))
+          const r = sc ? computeResult(kid, sc, s.date, norms) : null
+          const level = r?.rating?.es
+          return (
+            <div key={s.id} className="card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span className="title">{dateText(s.date)}</span>
+                <span className="meta">{!sc ? 'Sin puntuar' : level ? `Nivel general: ${level}` : `Locomoción ${r!.loc.pct.toFixed(1)} % · Control de objetos ${r!.obj.pct.toFixed(1)} %`}</span>
+              </span>
+              <span style={{ display: 'flex', gap: 8 }}>
+                <button className="btn primary" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={!sc} onClick={() => nav(`/sesion/${s.id}/informe/${kid.id}`)}>Ver informe</button>
+                <button className="btn soft" style={{ flex: 1, height: 44, fontSize: 15 }} onClick={() => nav(sc ? `/sesion/${s.id}/resultados/${kid.id}` : `/sesion/${s.id}`)}>{sc ? 'Resultados' : 'Ir a la sesión'}</button>
+              </span>
+            </div>
+          )
+        })}
       </main>
     </>
   )

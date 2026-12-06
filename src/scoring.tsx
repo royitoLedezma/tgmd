@@ -62,6 +62,7 @@ const FRAME = 1 / 30
 interface PhotoCtx { sessionId: string; kidId: string; skillId: string }
 function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: string; ctx: PhotoCtx }) {
   const [toast, setToast] = useState('')
+  const [toastLink, setToastLink] = useState<string | null>(null) // atajo "Marcar errores" a la foto recién guardada
   const [pending, setPending] = useState<{ blob: Blob; w: number; h: number; name: string } | null>(null)
   const vis = useKidVisual(ctx.sessionId, ctx.kidId)
   const [url, setUrl] = useState<string | null>(null)
@@ -88,7 +89,10 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
   useEffect(() => { if (vref.current) vref.current.playbackRate = speed }, [speed, url])
 
   const v = () => vref.current
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2500) }
+  const flash = (t: string, link: string | null = null) => {
+    setToast(t); setToastLink(link)
+    setTimeout(() => { setToast(''); setToastLink(null) }, link ? 6000 : 2500)
+  }
   const download = (b: Blob, name: string) => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(b)
@@ -127,7 +131,7 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
     if (phase) {
       try {
         await savePhoto({ ...ctx, phase, blob: p.blob, w: p.w, h: p.h })
-        flash(`Guardada para el informe · ${label}`)
+        flash(`Guardada · ${label}`, `/sesion/${ctx.sessionId}/registro/${ctx.kidId}/${ctx.skillId}/${phase}`)
       } catch { flash('No se pudo guardar en la app (sí en la Galería)') }
     } else flash(zoom > 1 ? 'Foto recortada guardada (Galería › Descargas)' : 'Foto guardada (Galería › Descargas)')
   }
@@ -187,7 +191,12 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
             onDurationChange={(e) => { if (isFinite(e.currentTarget.duration)) setDur(e.currentTarget.duration) }}
             style={{ width: '100%', height: '100%', objectFit: 'contain', transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transition: pointers.current.size ? 'none' : 'transform .15s' }} />
         )}
-        {toast && <div role="status" style={{ position: 'absolute', left: '50%', bottom: 18, transform: 'translateX(-50%)', whiteSpace: 'nowrap', background: 'rgba(11,122,97,.95)', color: '#fff', fontSize: 13, fontWeight: 700, padding: '6px 10px', borderRadius: 8, zIndex: 2 }}>{toast}</div>}
+        {toast && (
+          <div role="status" style={{ position: 'absolute', left: '50%', bottom: toastLink ? 74 : 18, transform: 'translateX(-50%)', whiteSpace: 'nowrap', background: 'rgba(11,122,97,.95)', color: '#fff', fontSize: 13, fontWeight: 700, padding: toastLink ? '4px 4px 4px 10px' : '6px 10px', borderRadius: 8, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
+            {toast}
+            {toastLink && <Link to={toastLink} style={{ background: '#fff', color: '#075E4A', borderRadius: 6, padding: '8px 10px', textDecoration: 'none', fontWeight: 900 }}>Marcar errores</Link>}
+          </div>
+        )}
         {pending && (
           <div role="dialog" aria-label="Guardar foto" style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,32,.92)', zIndex: 3, display: 'flex', flexDirection: 'column', gap: 8, padding: 12, overflowY: 'auto' }}>
             <span style={{ color: '#fff', fontSize: 15, fontWeight: 900 }}>¿A qué fase corresponde?</span>

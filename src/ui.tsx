@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, type NavigateFunction } from 'react-router-dom'
+
+/** Vuelve a la pantalla anterior real; si no hay (se abrió directo), va a `fallback`. */
+export function goBack(nav: NavigateFunction, fallback: string) {
+  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+  if (idx > 0) nav(-1)
+  else nav(fallback, { replace: true })
+}
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -38,11 +45,12 @@ export function BottomNav() {
   )
 }
 
-export function Top({ title, sub, back, right }: { title: string; sub?: string; back?: string; right?: ReactNode }) {
+/** smartBack: el botón vuelve a la pantalla anterior real (y a `back` solo si no hay anterior). */
+export function Top({ title, sub, back, right, smartBack = false }: { title: string; sub?: string; back?: string; right?: ReactNode; smartBack?: boolean }) {
   const nav = useNavigate()
   return (
     <header className="top">
-      {back && <button className="icon-btn" aria-label="Volver" onClick={() => nav(back)}>{Icon.back}</button>}
+      {back && <button className="icon-btn" aria-label="Volver" onClick={() => (smartBack ? goBack(nav, back) : nav(back))}>{Icon.back}</button>}
       <div className="grow"><h1>{title}</h1>{sub && <span className="sub">{sub}</span>}</div>
       {right}
     </header>

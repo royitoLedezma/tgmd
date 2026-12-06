@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useStore, scoreId, setReportText, evaluatorName, type Kid, type Score, type Session, type Side } from './store'
 import { computeResult, aeToMonths, dateFromIso, addMonths, type Norms, type Result } from './calc'
 import { SKILLS } from './skills'
+import { goBack } from './ui'
 import type { TestData } from './excel'
 import { exportFoldersOf, folderLabel } from './exports'
 import { useKidVisual } from './photos'
@@ -34,6 +35,10 @@ const evalTitle = (n: number) => (ORDINAL[n] ? `${ORDINAL[n]} evaluación` : `Ev
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`)
 const pctText = (p: number) => `${p.toFixed(1)} %`
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+/** Elige siempre la misma variante para un mismo texto semilla (el informe no cambia al reabrirlo). */
+const stablePick = <T,>(xs: T[], seed: string) => { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return xs[h % xs.length] }
+/** Variante al azar (cada vez que se toca “Sugerir texto” sale otra combinación). */
+const randomPick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
 
 function preferences(k: Kid): string {
   const part = (v: Side, d: string, i: string, a: string) => (v === 'D' ? d : v === 'I' ? i : v === 'A' ? a : '')
@@ -49,10 +54,6 @@ function preferences(k: Kid): string {
 
 const LEVELS = ['Muy pobre', 'Pobre', 'Bajo el promedio', 'Promedio', 'Sobre el promedio', 'Superior', 'Muy superior']
 const levelIdx = (r: Result) => (r.rating ? LEVELS.indexOf(r.rating.es) : -1)
-function expectation(r: Result): string {
-  const i = levelIdx(r)
-  return i >= 4 ? 'por encima de lo esperado' : i === 3 ? 'acorde a lo esperado' : 'por debajo de lo esperado'
-}
 function levelPhrase(r: Result): string {
   switch (r.rating?.es) {
     case 'Muy superior': return 'muy superior a lo esperado'
@@ -70,7 +71,7 @@ export function draftTexts(kid: Kid, t: TestData, prev?: TestData): { conclusion
   const name = kid.name.split(' ')[0]
   const pron = kid.sex === 'F' ? 'la' : 'lo'
   const p1 = r.rating
-    ? `${name} presenta un desarrollo motor ${levelPhrase(r)} para su edad`
+    ? `En esta evaluación, ${name} muestra un desarrollo motor ${levelPhrase(r)} para su edad`
     : `${name} logró el ${pctText(r.loc.pct)} en locomoción y el ${pctText(r.obj.pct)} en control de objetos`
   let progress = '.'
   if (prev) {
@@ -82,16 +83,31 @@ export function draftTexts(kid: Kid, t: TestData, prev?: TestData): { conclusion
   const area = Math.abs(d) >= 5 ? `Su principal fortaleza es ${d > 0 ? 'la locomoción' : 'el control de objetos'}.` : 'Muestra un desarrollo equilibrado entre locomoción y control de objetos.'
   const weak = [...r.skills].filter((s) => s.pct < 100).sort((a, b) => a.pct - b.pct).slice(0, 2).map((s) => s.skill.name.toLowerCase())
   const weakText = weak.length === 0 ? 'Domina todas las habilidades evaluadas.'
-    : weak.length === 1 ? `La habilidad con mayor margen de mejora es ${weak[0]}.`
-    : `Las habilidades con mayor margen de mejora son ${list(weak)}.`
+    : weak.length === 1 ? `La habilidad con más oportunidad de mejora es ${weak[0]}.`
+    : `Las habilidades con más oportunidad de mejora son ${list(weak)}.`
   const conclusions = `${p1}${progress}\n${area} ${weakText}`
-  const suggestions = [
+  // Recomendaciones: una de cada grupo, al azar (nunca ejercicios puntuales; siempre variedad).
+  const variety = [
     `Mantener una práctica motriz variada: distintos juegos, deportes y entornos que ${pron} desafíen de muchas maneras.`,
-    weak.length
-      ? `Dar un estímulo extra a ${list(weak)} dentro de esa variedad, sin descuidar las demás experiencias de movimiento.`
-      : 'Sumar desafíos nuevos y de mayor dificultad dentro de esa variedad para seguir progresando.',
+    'Ofrecer experiencias de movimiento en entornos diferentes (patio, parque, pasto, arena, agua) para ampliar su repertorio motor.',
+    'Alternar juegos de correr, saltar y trepar con juegos de lanzar, atrapar y patear, para estimular ambas áreas por igual.',
+    'Probar distintos deportes y actividades a lo largo del año, sin especializarse antes de tiempo.',
+  ]
+  const focus = weak.length ? [
+    `Dar un estímulo extra a ${list(weak)} dentro de esa variedad, sin descuidar las demás experiencias de movimiento.`,
+    `Incluir con más frecuencia juegos en los que aparezcan ${list(weak)} de forma natural, manteniendo la diversidad.`,
+    `Prestar especial atención a ${list(weak)}, con más oportunidades de práctica en el juego, sin dejar de lado lo demás.`,
+  ] : [
+    'Sumar desafíos nuevos y de mayor dificultad dentro de esa variedad para seguir progresando.',
+    'Proponer variantes más exigentes de los juegos que ya domina: más velocidad, distancia o precisión.',
+  ]
+  const context = [
     'Favorecer el juego libre y activo con otros niños, una fuente valiosa de aprendizaje motor.',
-  ].join('\n')
+    'Asegurar tiempo de juego activo todos los días, dentro y fuera del colegio.',
+    'Valorar el esfuerzo y los intentos más que el resultado, para que disfrute moverse y quiera seguir probando.',
+    'Compartir momentos de juego en familia: correr, lanzar o andar en bicicleta juntos también suma.',
+  ]
+  const suggestions = [randomPick(variety), randomPick(focus), randomPick(context)].join('\n')
   return { conclusions, suggestions }
 }
 
@@ -193,9 +209,11 @@ function AreaCard({ title, cur, prev, sub }: { title: string; cur: Result; prev?
   const skills = cur.skills.filter((s) => s.skill.subtest === sub)
   const full = skills.filter((s) => s.pct >= 100).map((s) => s.skill.name.toLowerCase())
   const best = [...skills].sort((a, b) => b.pct - a.pct)[0]
-  const line = full.length === skills.length ? 'Domina por completo todas las habilidades del área.'
-    : full.length ? `Domina por completo ${list(full)}.`
-    : best ? `La habilidad mejor desarrollada es ${best.skill.name.toLowerCase()} (${Math.round(best.pct)} %).` : ''
+  const worst = [...skills].sort((a, b) => a.pct - b.pct)[0]
+  const strong = full.length ? `Domina por completo ${list(full)}.`
+    : best ? `La habilidad mejor desarrollada es ${best.skill.name.toLowerCase()} (${Math.round(best.pct)}\u00a0%).` : ''
+  const chance = worst && worst !== best && worst.pct < 100 ? ` La habilidad con más oportunidad de mejora es ${worst.skill.name.toLowerCase()} (${Math.round(worst.pct)}\u00a0%).` : ''
+  const line = full.length === skills.length ? 'Domina por completo todas las habilidades del área.' : `${strong}${chance}`
   return (
     <div style={{ border: `1px solid ${HAIR}`, padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -218,7 +236,8 @@ function AreaCard({ title, cur, prev, sub }: { title: string; cur: Result; prev?
   )
 }
 
-// ---------- Edad motora frente a edad real ----------
+// ---------- Edad motora frente a edad cronológica ----------
+const ageNote = (overMax: boolean) => `La edad motora es la edad a la que corresponde su desempeño según las normas del test. Un punto a la derecha de la línea coral (${overMax ? 'edad de comparación' : 'su edad cronológica'}) indica un desempeño propio de una edad mayor; a la izquierda, de una edad menor.`
 const ageShort = (m: number) => { const y = Math.floor(m / 12), mm = m % 12; return mm ? `${y} a ${mm} m` : plural(y, 'año', 'años') }
 /** Edad con las palabras completas (para la etiqueta resaltada y las diferencias, donde hay espacio). */
 const ageLong = (m: number) => { const y = Math.floor(m / 12), mm = m % 12; return [y ? plural(y, 'año', 'años') : '', mm ? plural(mm, 'mes', 'meses') : ''].filter(Boolean).join(' ') || '0 meses' }
@@ -248,6 +267,9 @@ function AgeTimeline({ tests, overMax }: { tests: TestData[]; overMax: boolean }
   const ticks: number[] = []
   for (let m = lo; m <= hi; m += step) ticks.push(m)
   const two = tests.length > 1
+  // Tiempo entre la evaluación anterior y la actual, en meses (por las fechas de los tests).
+  const gapMonths = two ? Math.max(0, Math.round((dateFromIso(tests[tests.length - 1].date).getTime() - dateFromIso(tests[0].date).getTime()) / (30.44 * 864e5))) : 0
+  const gapText = gapMonths >= 12 ? ageLong(gapMonths) : plural(gapMonths, 'mes', 'meses')
   const anchorFor = (px: number): { x: number; anchor: 'start' | 'middle' | 'end' } => (px > X1 - 50 ? { x: px + 8, anchor: 'end' } : px < X0 + 20 ? { x: px - 6, anchor: 'start' } : { x: px, anchor: 'middle' })
   const pill = overMax ? `Edad de comparación · ${ageLong(nowAge)}` : `Edad actual · ${ageLong(nowAge)}`
   const pillW = pill.length * 6.9 + 26
@@ -281,7 +303,7 @@ function AgeTimeline({ tests, overMax }: { tests: TestData[]; overMax: boolean }
       <text x={pillX + pillW / 2} y={17} fontFamily="Manrope, sans-serif" fontSize={12} fontWeight={700} fill={GOLD_TXT} textAnchor="middle">{pill}</text>
       <g fontFamily="Manrope, sans-serif">
         <text x={0} y={rowY[0] - 4} fontSize={14} fontWeight={700} fill={INK}>{overMax ? 'Edad de comparación' : 'Edad cronológica'}</text>
-        <text x={0} y={rowY[0] + 13} fontSize={12} fill={MUTED}>{two ? 'en cada test' : 'el día del test'}</text>
+        <text x={0} y={rowY[0] + 13} fontSize={12} fill={MUTED}>{two ? `${gapText} entre evaluaciones` : 'el día de la evaluación'}</text>
         <Dots y={rowY[0]} gold pts={chrono.map((c) => (c === null ? null : { m: c, label: ageShort(c), gt: false }))} />
         {rows.map((r, i) => {
           const y = rowY[i + 1], last = r.pts[r.pts.length - 1]
@@ -307,7 +329,12 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
   const prefs = preferences(kid)
   const folder = kid.folderId ? folderLabel(kid.folderId) : ''
   const evaluator = evaluatorName()
-  let change = `Este informe es su punto de partida: servirá para medir su progreso en las próximas evaluaciones.`
+  let change = stablePick([
+    'Este informe es su punto de partida: servirá para medir su progreso en las próximas evaluaciones.',
+    'Esta primera evaluación marca su punto de partida; en las siguientes se podrá ver cómo avanza.',
+    'Es su primera evaluación: estos resultados serán la referencia para comparar su progreso.',
+    'Este primer registro servirá de base para seguir su evolución en las próximas evaluaciones.',
+  ], kid.id + cur.date)
   if (prev?.result.rating && r.rating) {
     const d = levelIdx(r) - levelIdx(prev.result)
     change = d > 0 ? `Desde su evaluación anterior avanzó ${d === 1 ? 'un nivel' : `${d} niveles`}: de «${prev.result.rating.es}» a «${r.rating.es}».`
@@ -345,7 +372,7 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
           <div style={{ width: 1, alignSelf: 'stretch', background: '#CDD6E2' }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, lineHeight: 1.5 }}>
             {r.rating
-              ? <Txt k="nivel-1" def={`${name} tiene un desarrollo motor ${expectation(r)} para su edad.`}>{name} tiene un desarrollo motor <strong style={{ color: INK }}>{expectation(r)}</strong> para su edad.</Txt>
+              ? <Txt k="nivel-1" def={`${name} tiene un desarrollo motor ${levelPhrase(r)} para su edad.`}>{name} tiene un desarrollo motor <strong style={{ color: INK }}>{levelPhrase(r)}</strong> para su edad.</Txt>
               : <span>No se pudo calcular el nivel general: revisa la fecha de nacimiento, el sexo y las tablas en Ajustes.</span>}
             <Txt k="nivel-2" def={change} />
           </div>
@@ -377,11 +404,7 @@ function PageSummary({ kid, tests, n, total }: { kid: Kid; tests: TestData[]; n:
           )}
         </div>
         <AgeTimeline tests={tests} overMax={r.overMax} />
-        <Txt k="edad-nota" style={{ fontSize: 13, lineHeight: 1.5 }} def={r.overMax ? 'Mayor de 10 años: se compara con la edad máxima de las normas (10 años 11 meses).' : 'La línea coral es su edad cronológica de hoy: a la derecha, niños mayores; a la izquierda, menores.'}>
-          {r.overMax
-            ? <>Mayor de 10 años: se compara con la edad máxima de las normas (10 años 11 meses).</>
-            : <>La línea coral es su edad cronológica de hoy: a la derecha, niños <strong style={{ color: INK }}>mayores</strong>; a la izquierda, menores.</>}
-        </Txt>
+        <Txt k="edad-nota" style={{ fontSize: 13, lineHeight: 1.5 }} def={ageNote(r.overMax)} />
       </div>
 
       <div style={{ marginTop: 'auto' }}><Footer kid={kid} date={cur.date} page={1} total={total} /></div>
@@ -559,8 +582,23 @@ export function ReportScreen() {
   return (
     <div style={{ background: '#E3EAF0', minHeight: '100%' }}>
       <div className="no-print" style={{ position: 'sticky', top: 0, zIndex: 5, background: '#fff', borderBottom: '1px solid #E3EAF0', padding: 'calc(10px + env(safe-area-inset-top)) 10px 10px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button className="icon-btn light" aria-label="Volver" onClick={() => nav(kidId ? `/sesion/${s.id}/resultados/${kidId}` : `/sesion/${s.id}/resultados`)}>✕</button>
-        <span style={{ flex: 1, fontWeight: 900, fontSize: 16, minWidth: 120 }}>{kidId ? 'Informe gráfico' : `Informes del grupo (${kidList.length})`}</span>
+        <button className="icon-btn light" aria-label="Volver" onClick={() => goBack(nav, kidId ? `/sesion/${s.id}/resultados/${kidId}` : `/sesion/${s.id}/resultados`)}>✕</button>
+        {kidId && (() => {
+          // Niño anterior / siguiente de la misma sesión, sin salir del informe.
+          const i = s.kidIds.indexOf(kidId), prevK = s.kidIds[i - 1], nextK = s.kidIds[i + 1]
+          const go = (k: string) => nav(`/sesion/${s.id}/informe/${k}`, { replace: true })
+          return (
+            <>
+              <button className="icon-btn light" aria-label="Niño anterior" disabled={!prevK} onClick={() => prevK && go(prevK)} style={{ opacity: prevK ? 1 : 0.35 }}>‹</button>
+              <span style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                <span style={{ fontWeight: 900, fontSize: 16 }}>{kidList[0]?.name ?? 'Informe gráfico'}</span>
+                <span style={{ fontSize: 12, color: '#5A6B7B' }}>Niño {i + 1} de {s.kidIds.length}</span>
+              </span>
+              <button className="icon-btn light" aria-label="Niño siguiente" disabled={!nextK} onClick={() => nextK && go(nextK)} style={{ opacity: nextK ? 1 : 0.35 }}>›</button>
+            </>
+          )
+        })()}
+        {!kidId && <span style={{ flex: 1, fontWeight: 900, fontSize: 16, minWidth: 120 }}>{`Informes del grupo (${kidList.length})`}</span>}
         <button style={{ ...btn, background: '#F4F7FA', color: '#1B2733' }} onClick={suggest}>Sugerir texto</button>
         <button aria-pressed={editTexts} style={{ ...btn, ...(editTexts ? { background: '#FEF3C7', color: '#92400E', boxShadow: 'inset 0 0 0 2px #F59E0B' } : { background: '#F4F7FA', color: '#1B2733' }) }} onClick={() => setEditTexts((x) => !x)}>{editTexts ? 'Listo con los textos' : 'Editar textos'}</button>
         {kidId && <button style={{ ...btn, background: '#F4F7FA', color: '#1B2733' }} onClick={() => nav(`/sesion/${s.id}/registro/${kidId}`)}>Registro visual</button>}
