@@ -166,9 +166,9 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
 
   const pill = (on: boolean) => ({
     height: 40, padding: '0 12px', borderRadius: 10, fontSize: 14, fontWeight: on ? 900 : 700,
-    border: on ? 'none' : '1.5px solid #CBD5DF', background: on ? '#0A6FA8' : '#fff', color: on ? '#fff' : '#1B2733',
+    border: on ? 'none' : '1.5px solid var(--border)', background: on ? 'var(--blue)' : 'var(--card)', color: on ? '#fff' : 'var(--ink)',
   })
-  const sq = { width: 44, height: 40, border: '1.5px solid #CBD5DF', background: '#fff', borderRadius: 10, fontSize: 18, fontWeight: 900, color: '#1B2733' } as const
+  const sq = { width: 44, height: 40, border: '1.5px solid var(--border)', background: 'var(--card)', borderRadius: 10, fontSize: 18, fontWeight: 900, color: 'var(--ink)' } as const
 
   return (
     <div>
@@ -194,7 +194,7 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
         {toast && (
           <div role="status" style={{ position: 'absolute', left: '50%', bottom: toastLink ? 74 : 18, transform: 'translateX(-50%)', whiteSpace: 'nowrap', background: 'rgba(11,122,97,.95)', color: '#fff', fontSize: 13, fontWeight: 700, padding: toastLink ? '4px 4px 4px 10px' : '6px 10px', borderRadius: 8, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
             {toast}
-            {toastLink && <Link to={toastLink} style={{ background: '#fff', color: '#075E4A', borderRadius: 6, padding: '8px 10px', textDecoration: 'none', fontWeight: 900 }}>Marcar errores</Link>}
+            {toastLink && <Link to={toastLink} style={{ background: 'var(--card)', color: 'var(--green-ink)', borderRadius: 6, padding: '8px 10px', textDecoration: 'none', fontWeight: 900 }}>Marcar errores</Link>}
           </div>
         )}
         {pending && (
@@ -205,8 +205,8 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
                 const taken = vis?.photos.has(photoId(ctx.sessionId, ctx.kidId, ctx.skillId, ph.id))
                 return (
                   <button key={ph.id} onClick={() => keep(ph.id, ph.name)}
-                    style={{ minHeight: 44, borderRadius: 10, border: 'none', background: '#fff', color: '#1B2733', fontSize: 14, fontWeight: 900, padding: '4px 8px', lineHeight: 1.2 }}>
-                    {ph.name}{taken && <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#92400E' }}>reemplaza la anterior</span>}
+                    style={{ minHeight: 44, borderRadius: 10, border: 'none', background: 'var(--card)', color: 'var(--ink)', fontSize: 14, fontWeight: 900, padding: '4px 8px', lineHeight: 1.2 }}>
+                    {ph.name}{taken && <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--amber-ink)' }}>reemplaza la anterior</span>}
                   </button>
                 )
               })}
@@ -233,7 +233,7 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
         )}
       </div>
       {url && (
-        <div style={{ background: '#fff', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: '1px solid var(--line)' }}>
+        <div style={{ background: 'var(--card)', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: '1px solid var(--line)' }}>
           <input type="range" aria-label="Posición del video" min={0} max={dur || 0} step={FRAME} value={Math.min(time, dur || 0)}
             onChange={(e) => { const el = v(); if (el) { el.pause(); el.currentTime = Number(e.target.value) } }} style={{ width: '100%' }} />
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -241,7 +241,7 @@ function Player({ blobKey, photoName, ctx }: { blobKey: string; photoName: strin
             <span style={{ flex: 1 }} />
             <button aria-label="Cuadro anterior" style={sq} onClick={() => step(-1)}>⏮</button>
             <button aria-label="Cuadro siguiente" style={sq} onClick={() => step(1)}>⏭</button>
-            <button aria-label="Sacar foto de este cuadro" style={{ ...sq, background: '#0A6FA8', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={snap}>
+            <button aria-label="Sacar foto de este cuadro" style={{ ...sq, background: 'var(--blue)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={snap}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
             </button>
           </div>
@@ -291,15 +291,15 @@ export function ScoreSkill() {
 
   const markStyle = (v: Mark) => ({
     width: 52, height: 44, borderRadius: 10, fontSize: 20, fontWeight: 900, flexShrink: 0,
-    ...(v === 1 ? { border: 'none', background: '#0B7A61', color: '#fff' }
-      : v === 0 ? { border: 'none', background: '#C2410C', color: '#fff' }
-        : { border: '2px dashed #F59E0B', background: '#FFFBEB', color: '#B45309' }),
+    ...(v === 1 ? { border: 'none', background: 'var(--green)', color: '#fff' }
+      : v === 0 ? { border: 'none', background: 'var(--danger)', color: '#fff' }
+        : { border: '2px dashed var(--amber-line)', background: 'var(--amber-bg)', color: 'var(--amber-ink)' }),
   })
   const word = (v: Mark) => (v === 1 ? 'logrado' : v === 0 ? 'no logrado' : 'sin marcar')
 
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
-      <header style={{ background: '#fff', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)' }}>
+      <header style={{ background: 'var(--card)', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)' }}>
         <button className="icon-btn light" aria-label="Volver a la lista" onClick={() => nav(`/sesion/${s.id}/puntuar`)}>✕</button>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
           <span style={{ fontSize: 19, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{kid.name} · {skill.name}</span>
@@ -309,7 +309,7 @@ export function ScoreSkill() {
         <button className="icon-btn light" aria-label="Prueba siguiente" disabled={idx === SKILLS.length - 1} onClick={() => go(SKILLS[idx + 1])}>{Icon.chevron}</button>
       </header>
 
-      <div style={{ display: 'flex', gap: 4, padding: '6px 10px', overflowX: 'auto', background: '#fff', borderBottom: '1px solid var(--line)' }}>
+      <div style={{ display: 'flex', gap: 4, padding: '6px 10px', overflowX: 'auto', background: 'var(--card)', borderBottom: '1px solid var(--line)' }}>
         {SKILLS.map((sk, i) => {
           const q = progress(sc, [sk])
           const done = q.marked === q.total
@@ -317,18 +317,18 @@ export function ScoreSkill() {
           return (
             <button key={sk.id} onClick={() => go(sk)} aria-label={`${sk.name}${done ? ', completa' : ''}`} aria-current={on}
               style={{ minWidth: 34, height: 34, borderRadius: 8, fontSize: 13, fontWeight: 900, flexShrink: 0,
-                border: on ? '2px solid #0A6FA8' : 'none', background: done ? '#DDF3EC' : q.marked ? '#FEF3C7' : '#F4F7FA', color: done ? '#075E4A' : q.marked ? '#92400E' : '#5A6B7B' }}>
+                border: on ? '2px solid var(--blue)' : 'none', background: done ? 'var(--green-soft)' : q.marked ? 'var(--amber-soft)' : 'var(--bg)', color: done ? 'var(--green-ink)' : q.marked ? 'var(--amber-ink)' : 'var(--muted)' }}>
               {i + 1}
             </button>
           )
         })}
       </div>
 
-      <div style={{ display: 'flex', gap: 6, padding: '8px 12px', background: '#fff' }}>
+      <div style={{ display: 'flex', gap: 6, padding: '8px 12px', background: 'var(--card)' }}>
         {([1, 2] as const).map((a) => (
           <button key={a} onClick={() => setAttempt(a)} aria-pressed={attempt === a}
             style={{ flex: 1, height: 40, borderRadius: 10, fontSize: 15, fontWeight: attempt === a ? 900 : 700,
-              border: attempt === a ? 'none' : '1.5px solid #CBD5DF', background: attempt === a ? '#0A6FA8' : '#fff', color: attempt === a ? '#fff' : '#1B2733' }}>
+              border: attempt === a ? 'none' : '1.5px solid var(--border)', background: attempt === a ? 'var(--blue)' : 'var(--card)', color: attempt === a ? '#fff' : 'var(--ink)' }}>
             Video intento {a}{hasClip(a) ? '' : ' (sin video)'}
           </button>
         ))}
@@ -343,32 +343,32 @@ export function ScoreSkill() {
         {skill.criteria.map((c, i) => {
           const v = sc?.marks[markKey(skill.id, i)] ?? EMPTY
           return (
-            <div key={i} style={{ background: '#fff', borderRadius: 12, padding: '8px 8px 8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div key={i} style={{ background: 'var(--card)', borderRadius: 12, padding: '8px 8px 8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 15, fontWeight: 900, color: 'var(--muted)', width: 14 }}>{i + 1}</span>
                 <span style={{ flex: 1, fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{c.short}</span>
                 <button aria-label="Ver criterio completo" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
-                  style={{ width: 32, height: 44, border: 'none', background: 'none', color: '#0A6FA8', fontSize: 20, fontWeight: 900, padding: 0 }}>ⓘ</button>
+                  style={{ width: 32, height: 44, border: 'none', background: 'none', color: 'var(--blue)', fontSize: 20, fontWeight: 900, padding: 0 }}>ⓘ</button>
                 <button aria-label={`Criterio ${i + 1}, intento 1: ${word(v[0])}`} style={markStyle(v[0])} onClick={() => toggle(i, 0)}>{v[0] === 1 ? '✓' : v[0] === 0 ? '✗' : '·'}</button>
                 <button aria-label={`Criterio ${i + 1}, intento 2: ${word(v[1])}`} style={markStyle(v[1])} onClick={() => toggle(i, 1)}>{v[1] === 1 ? '✓' : v[1] === 0 ? '✗' : '·'}</button>
               </div>
-              {open === i && <div style={{ fontSize: 14, lineHeight: 1.4, color: '#33414E', background: 'var(--blue-soft)', borderRadius: 8, padding: '8px 10px' }}>{c.full}</div>}
+              {open === i && <div style={{ fontSize: 14, lineHeight: 1.4, color: 'var(--body)', background: 'var(--blue-soft)', borderRadius: 8, padding: '8px 10px' }}>{c.full}</div>}
             </div>
           )
         })}
         <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>Toca un cuadro: vacío → ✓ (1) → ✗ (0)</div>
       </main>
 
-      <footer style={{ position: 'sticky', bottom: 0, background: '#fff', borderTop: '1px solid var(--line)', padding: '10px 12px calc(10px + env(safe-area-inset-bottom))', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <footer style={{ position: 'sticky', bottom: 0, background: 'var(--card)', borderTop: '1px solid var(--line)', padding: '10px 12px calc(10px + env(safe-area-inset-bottom))', display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, color: 'var(--muted)' }}>Puntaje {skill.name}</span>
           <span style={{ fontSize: 24, fontWeight: 900 }}>{p.points} <span style={{ fontSize: 15, color: 'var(--muted)' }}>/ {maxScore(skill)}</span></span>
         </div>
-        <span style={{ fontSize: 13, fontWeight: 900, padding: '6px 10px', borderRadius: 8, ...(pendingMarks ? { background: '#FEF3C7', color: '#92400E' } : { background: '#DDF3EC', color: '#075E4A' }) }}>
+        <span style={{ fontSize: 13, fontWeight: 900, padding: '6px 10px', borderRadius: 8, ...(pendingMarks ? { background: 'var(--amber-soft)', color: 'var(--amber-ink)' } : { background: 'var(--green-soft)', color: 'var(--green-ink)' }) }}>
           {pendingMarks ? `${pendingMarks} sin marcar` : 'Completo'}
         </span>
         <span style={{ flex: 1 }} />
-        <button onClick={next} style={{ height: 48, padding: '0 16px', borderRadius: 12, border: 'none', background: '#0A6FA8', color: '#fff', fontSize: 15, fontWeight: 900 }}>
+        <button onClick={next} style={{ height: 48, padding: '0 16px', borderRadius: 12, border: 'none', background: 'var(--blue)', color: '#fff', fontSize: 15, fontWeight: 900 }}>
           {idx < SKILLS.length - 1 ? 'Siguiente' : nextKid ? 'Siguiente niño' : 'Terminar'}
         </button>
       </footer>

@@ -54,15 +54,15 @@ function SessionCard({ s }: { s: Session }) {
   const total = s.kidIds.length * CLIPS_PER_KID
   const done = okCount(clips)
   const st = sessionStatus(s, scores, clips)
-  const color = st.done ? '#0B7A61' : '#B45309'
+  const color = st.done ? 'var(--green)' : '#B45309'
   return (
-    <Link to={`/sesion/${s.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit', borderLeft: `6px solid ${color}`, background: st.done ? '#F1FAF6' : '#FFFBEB' }}>
+    <Link to={`/sesion/${s.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit', borderLeft: `6px solid ${color}`, background: st.done ? 'var(--green-soft)' : 'var(--amber-bg)' }}>
       <span className="grow">
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="title" style={{ color }}>{sessionTitle(s, kids, folders)}</span>
           <span style={{ fontSize: 12, fontWeight: 900, padding: '3px 8px', borderRadius: 6, background: color, color: '#fff' }}>{st.label}</span>
         </span>
-        <span className="meta" style={{ fontWeight: 700, color: '#33414E' }}>{dateText(s.date)} · {plural(s.kidIds.length)}</span>
+        <span className="meta" style={{ fontWeight: 700, color: 'var(--body)' }}>{dateText(s.date)} · {plural(s.kidIds.length)}</span>
         <span className="meta">{total ? `${done} de ${total} videos grabados` : 'Sin niños todavía'}</span>
       </span>
       {Icon.chevron}
@@ -155,7 +155,7 @@ export function SessionView() {
           <button onClick={() => nav(`/nino/nuevo?sesion=${s.id}`)} style={{ color: 'var(--blue)', borderColor: 'var(--blue)', fontWeight: 900 }}>+ Niño nuevo</button>
         </div>
         {videosMB(clips) > 0 && (
-          <button className="btn ghost" style={{ color: 'var(--red)', borderColor: '#F3C1BC', fontSize: 15 }} onClick={() => setSheet('videos')}>
+          <button className="btn ghost" style={{ color: 'var(--red)', borderColor: 'var(--red-soft)', fontSize: 15 }} onClick={() => setSheet('videos')}>
             Borrar solo los videos ({videosMB(clips) < 1 ? '<1' : Math.round(videosMB(clips))} MB)
           </button>
         )}
@@ -172,7 +172,7 @@ export function SessionView() {
         <div className="seg c3" style={{ gap: 8 }}>
           <button className="btn" style={{ background: '#D7263D', color: '#fff', border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/grabar`)}>● Grabar</button>
           <button className="btn primary" style={{ border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/puntuar`)}>✓ Puntuar</button>
-          <button className="btn" style={{ background: '#0B7A61', color: '#fff', border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/resultados`)}>Resultados</button>
+          <button className="btn" style={{ background: 'var(--green)', color: '#fff', border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/resultados`)}>Resultados</button>
         </div>
       </div>
 
@@ -198,9 +198,9 @@ export function SessionView() {
               <button key={k.id} disabled={inS} aria-pressed={sel}
                 onClick={() => setPicked(sel ? picked.filter((x) => x !== k.id) : [...picked, k.id])}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, borderRadius: 12, padding: '0 12px', fontSize: 16, fontWeight: 700, textAlign: 'left',
-                  border: sel ? '2px solid var(--blue)' : '1.5px solid var(--line)', background: sel ? 'var(--blue-soft)' : '#fff', opacity: inS ? 0.55 : 1 }}>
+                  border: sel ? '2px solid var(--blue)' : '1.5px solid var(--line)', background: sel ? 'var(--blue-soft)' : 'var(--card)', opacity: inS ? 0.55 : 1 }}>
                 <span style={{ width: 24, height: 24, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 15,
-                  ...(inS || sel ? { background: 'var(--blue)', color: '#fff' } : { border: '2px solid #9AAAB8' }) }}>{inS || sel ? '✓' : ''}</span>
+                  ...(inS || sel ? { background: 'var(--blue)', color: '#fff' } : { border: '2px solid var(--dashed)' }) }}>{inS || sel ? '✓' : ''}</span>
                 <span style={{ flex: 1 }}>{k.name}</span>
                 <span style={{ fontSize: 12, color: 'var(--muted)' }}>{inS ? 'Ya está en la sesión' : ''}</span>
               </button>

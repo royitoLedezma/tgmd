@@ -9,6 +9,7 @@ import { Sheet, Icon, Top } from './ui'
 import { useCanInstall, installApp, isInstalled } from './install'
 import { exportFolder } from './exports'
 import { exportPhotosZip, importPhotosZip } from './photos'
+import { themeMode, setThemeMode, type ThemeMode } from './theme'
 
 const NONE = 'sin'
 const plural = (n: number) => `${n} ${n === 1 ? 'niño' : 'niños'}`
@@ -42,14 +43,14 @@ export function FolderList() {
           const n = kids.filter((k) => k.folderId === f.id).length
           return (
             <Link key={f.id} to={`/carpeta/${f.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-              {Icon.folder('#0A6FA8')}
+              <span style={{ color: 'var(--blue-dark)', display: 'flex' }}>{Icon.folder('currentColor')}</span>
               <span className="grow"><span className="title">{f.name}</span><span className="meta">{plural(n)}</span></span>
               {Icon.chevron}
             </Link>
           )
         })}
         <Link to={`/carpeta/${NONE}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-          {Icon.folder('#9AAAB8')}
+          <span style={{ color: 'var(--dashed)', display: 'flex' }}>{Icon.folder('currentColor')}</span>
           <span className="grow"><span className="title">Sin carpeta</span><span className="meta">{plural(noFolder)}</span></span>
           {Icon.chevron}
         </Link>
@@ -275,6 +276,22 @@ export function KidForm() {
 }
 
 // ---------------- Ajustes ----------------
+/** Apariencia: Automático (como el celular), Claro u Oscuro. El informe impreso siempre sale claro. */
+function ThemePicker() {
+  const [mode, setMode] = useState<ThemeMode>(themeMode)
+  const pick = (m: ThemeMode) => { setMode(m); setThemeMode(m) }
+  return (
+    <>
+      <div className="section-title">Apariencia</div>
+      <div className="seg c3" role="radiogroup" aria-label="Apariencia">
+        {([['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']] as [ThemeMode, string][]).map(([m, l]) => (
+          <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pick(m)}>{l}</button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 /** Copia de las fotos del registro visual (con marcas y leyendas): viven solo en este celular. */
 function PhotoBackup() {
   const [busy, setBusy] = useState(false)
@@ -348,6 +365,7 @@ export function Settings() {
             <button className="btn ghost" style={{ width: 'auto', padding: '0 14px', height: 44, fontSize: 15 }} onClick={logout}>Salir</button>
           </div>
         )}
+        <ThemePicker />
         <div className="section-title">Evaluador</div>
         <div className="field">
           <label htmlFor="evname">Nombre que aparece en el Excel</label>
@@ -369,7 +387,7 @@ export function Settings() {
         {normMsg && <div className={`banner ${normMsg.kind}`}>{normMsg.text}</div>}
         <InstallBlock />
         <div className="section-title">Respaldo</div>
-        <div className="banner info">Guarda una copia de tus carpetas y niños (sin fotos) ({folders.length} carpetas, {plural(kids.length)}) en un archivo. Puedes subirlo a tu Drive.</div>
+        <div className="banner info">Guarda en un archivo una copia de tus carpetas y niños ({folders.length} carpetas, {plural(kids.length)}; sin fotos). Puedes subirlo a tu Drive.</div>
         <button className="btn primary" onClick={download}>Descargar respaldo</button>
         <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           Cargar un respaldo

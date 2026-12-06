@@ -68,7 +68,7 @@ function SubCard({ title, color, ink, r }: { title: string; color: string; ink: 
     </div>
   )
   return (
-    <div style={{ background: '#fff', borderRadius: 14, padding: 14, borderTop: `5px solid ${color}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ background: 'var(--card)', borderRadius: 14, padding: 14, borderTop: `5px solid ${color}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span style={{ fontSize: 14, fontWeight: 900, color: ink, textTransform: 'uppercase', letterSpacing: '.04em' }}>{title}</span>
         <span style={{ fontSize: 26, fontWeight: 900 }}>{r.pct.toFixed(1)}%</span>
@@ -110,10 +110,10 @@ export function ResultView() {
         {r.warnings.map((w) => <div key={w} className="banner warn">{w}</div>)}
         {soon && <div className="banner warn">{soon}</div>}
 
-        <SubCard title="Locomoción" color="#F2A541" ink="#A15C07" r={r.loc} />
-        <SubCard title="Control de objetos" color="#0E8F72" ink="#0B7A61" r={r.obj} />
+        <SubCard title="Locomoción" color="var(--blue)" ink="var(--blue-dark)" r={r.loc} />
+        <SubCard title="Control de objetos" color="var(--accent)" ink="var(--accent-ink)" r={r.obj} />
 
-        <div style={{ background: '#fff', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ background: 'var(--card)', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 14, fontWeight: 900, color: 'var(--blue)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Cociente motor grueso (GMQ)</span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             <div><div className="meta" style={{ fontSize: 12, color: 'var(--muted)' }}>Suma estándar</div><div style={{ fontSize: 20, fontWeight: 900 }}>{r.sumSS ?? '—'}</div></div>
@@ -127,14 +127,14 @@ export function ResultView() {
           )}
         </div>
 
-        <div style={{ background: '#fff', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ background: 'var(--card)', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 14, fontWeight: 900, color: 'var(--muted)' }}>Por habilidad</span>
           {r.skills.map((x) => (
             <div key={x.skill.id} style={{ display: 'grid', gridTemplateColumns: '1fr 52px 48px', alignItems: 'center', gap: 8, fontSize: 15 }}>
               <span>
                 <span style={{ display: 'block', fontWeight: 700 }}>{x.skill.name}</span>
                 <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'var(--line)', overflow: 'hidden', marginTop: 4 }}>
-                  <span style={{ display: 'block', height: '100%', width: `${x.pct}%`, background: x.skill.subtest === 'loc' ? '#F2A541' : '#0E8F72' }} />
+                  <span style={{ display: 'block', height: '100%', width: `${x.pct}%`, background: x.skill.subtest === 'loc' ? 'var(--blue)' : 'var(--accent)' }} />
                 </span>
               </span>
               <span style={{ textAlign: 'right', fontWeight: 900 }}>{x.points}/{x.max}</span>

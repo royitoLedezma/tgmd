@@ -130,7 +130,7 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
   const include = note?.include ?? true
   const nums = errorNumbers(skillPhotos(vis, skill.id))
   return (
-    <div style={{ background: '#fff', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ background: 'var(--card)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ flex: 1, fontSize: 17, fontWeight: 900 }}>{skill.name}</span>
         {has && (
@@ -150,9 +150,9 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
                   <PhotoView photo={p} width="100%" height={92} nums={nums} />
                 </Link>
               ) : (
-                <div style={{ height: 92, borderRadius: 8, border: '1.5px dashed #CBD5DF', background: 'var(--bg)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <div style={{ height: 92, borderRadius: 8, border: '1.5px dashed var(--border)', background: 'var(--bg)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                   <Link to={`/sesion/${sessionId}/puntuar/${kidId}/${skill.id}`} aria-label={`Sacar foto del video: ${ph.name}`} style={emptyBtn}>Del video</Link>
-                  <span style={{ height: 1, background: '#CBD5DF', margin: '0 6px' }} />
+                  <span style={{ height: 1, background: 'var(--border)', margin: '0 6px' }} />
                   <PickImage aria={`Subir foto del celular: ${ph.name}`} style={emptyBtn}
                     onImage={(img) => savePhoto({ sessionId, kidId, skillId: skill.id, phase: ph.id, ...img })}>Subir</PickImage>
                 </div>
@@ -165,7 +165,7 @@ function SkillCard({ sessionId, kidId, skill, vis, note, inReport }: { sessionId
       {has && (
         <input aria-label={`Comentario de ${skill.name}`} value={comment} maxLength={140} placeholder="Comentario breve (opcional)"
           onChange={(e) => setComment(e.target.value)} onBlur={() => { if (comment !== (note?.comment ?? '')) saveNote(sessionId, kidId, skill.id, { comment }) }}
-          style={{ height: 44, borderRadius: 10, border: '1.5px solid #CBD5DF', padding: '0 12px', fontSize: 15, fontFamily: 'inherit' }} />
+          style={{ height: 44, borderRadius: 10, border: '1.5px solid var(--border)', padding: '0 12px', fontSize: 15, fontFamily: 'inherit' }} />
       )}
     </div>
   )
@@ -334,8 +334,8 @@ export function MarkEditor() {
   if (photo === undefined) return <div className="empty">Cargando…</div>
   if (!photo || !skill) return (<><Top title="Marcar foto" back={back} /><main className="content"><div className="empty">Esta foto ya no está en este celular.</div></main></>)
 
-  const tool: CSSProperties = { height: 46, minWidth: 46, padding: '0 10px', borderRadius: 10, border: '1.5px solid #CBD5DF', background: '#fff', color: '#1B2733', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
-  const on: CSSProperties = { border: '2px solid #0A6FA8', background: '#E6F1F8' }
+  const tool: CSSProperties = { height: 46, minWidth: 46, padding: '0 10px', borderRadius: 10, border: '1.5px solid var(--border)', background: 'var(--card)', color: 'var(--ink)', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
+  const on: CSSProperties = { border: '2px solid var(--blue)', background: 'var(--blue-soft)' }
   const toolBtn: CSSProperties = { ...tool, height: 44 }
   const label: CSSProperties = { fontSize: 12, fontWeight: 900, color: 'var(--muted)', width: 52, flex: 'none' }
   const cur = selected ? { color: selected.color, width: selected.width } : style
@@ -359,7 +359,7 @@ export function MarkEditor() {
 
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#0F1720' }}>
-      <header style={{ background: '#fff', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <header style={{ background: 'var(--card)', padding: 'calc(12px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
         <button className="icon-btn light" aria-label="Volver" onClick={() => goBack(nav, back)}>✕</button>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
           <span style={{ fontSize: 17, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{skill.name} · {phaseName(skillId, phase)}</span>
@@ -367,7 +367,7 @@ export function MarkEditor() {
         </div>
         <button className="icon-btn light" aria-label="Listo" onClick={() => goBack(nav, back)} style={{ width: 'auto', padding: '0 12px', fontWeight: 900 }}>Listo</button>
       </header>
-      <div role="tablist" aria-label="Fases" style={{ display: 'flex', gap: 4, padding: '0 10px 8px', background: '#fff', borderBottom: '1px solid var(--line)' }}>
+      <div role="tablist" aria-label="Fases" style={{ display: 'flex', gap: 4, padding: '0 10px 8px', background: 'var(--card)', borderBottom: '1px solid var(--line)' }}>
         {phases.map((ph) => {
           const on = ph.id === phase
           const p = vis?.photos.get(photoId(id, kidId, skillId, ph.id))
@@ -375,7 +375,7 @@ export function MarkEditor() {
           return (
             <button key={ph.id} role="tab" aria-selected={on} disabled={!p} onClick={() => nav(`/sesion/${id}/registro/${kidId}/${skillId}/${ph.id}`, { replace: true })}
               style={{ flex: 1, minWidth: 0, minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 900, lineHeight: 1.15, padding: '2px 4px', position: 'relative',
-                border: on ? '2px solid #0A6FA8' : 'none', background: on ? '#E6F1F8' : '#F4F7FA', color: on ? '#075A88' : p ? '#5A6B7B' : '#B8C4CF' }}>
+                border: on ? '2px solid var(--blue)' : 'none', background: on ? 'var(--blue-soft)' : 'var(--bg)', color: on ? 'var(--blue-dark)' : p ? 'var(--muted)' : '#B8C4CF' }}>
               {ph.name.split(' · ')[0]}
               {hasErr && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: 4, background: '#E5322D' }} />}
             </button>
@@ -386,15 +386,15 @@ export function MarkEditor() {
       <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
         <svg ref={svgRef} viewBox={`0 0 1000 ${H}`} preserveAspectRatio="xMidYMid meet"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-          style={{ width: '100%', maxHeight: '42vh', touchAction: 'none', display: 'block', overflow: 'visible', cursor: pending ? 'crosshair' : 'default', outline: pending ? '3px solid #F2A07B' : 'none' }} role="img" aria-label="Foto con marcas">
+          style={{ width: '100%', maxHeight: '42vh', touchAction: 'none', display: 'block', overflow: 'visible', cursor: pending ? 'crosshair' : 'default', outline: pending ? '3px solid var(--danger-line)' : 'none' }} role="img" aria-label="Foto con marcas">
           <PhotoImage photo={photo} H={H} />
           <Marks marks={marks} nums={nums} badgeR={12 * u} />
           {selected && <MarkHandles m={selected} u={u} rotGap={rotGap} />}
         </svg>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: '#fff', padding: '10px 10px calc(10px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontSize: 13, color: pending ? '#9A3412' : 'var(--muted)', fontWeight: pending ? 900 : 400, textAlign: 'center', minHeight: 34 }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--card)', padding: '10px 10px calc(10px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ fontSize: 13, color: pending ? 'var(--danger-ink)' : 'var(--muted)', fontWeight: pending ? 900 : 400, textAlign: 'center', minHeight: 34 }}>
           {pending ? `Toca la foto donde se ve «${pendingLabel}».`
             : choosing ? 'Elige cómo se ve este error en las fotos.'
             : selected && !selected.err && errs.length ? 'Marca sin error: toca un error de la lista para asignárselo, o ajústala.'
@@ -410,12 +410,12 @@ export function MarkEditor() {
           </div>
         )}
         {choosing && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#FDEDE4', borderRadius: 12, padding: 10 }}>
-            <span style={{ fontSize: 13, fontWeight: 900, color: '#9A3412' }}>¿Qué se ve en la foto?</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--danger-soft)', borderRadius: 12, padding: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 900, color: 'var(--danger-ink)' }}>¿Qué se ve en la foto?</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {choosingVariants.map((v) => (
                 <button key={v} onClick={() => { saveLabel(choosing, v); setChoosing(null); if (assignTo) { assign(assignTo, choosing); setAssignTo(null) } else setPending(choosing) }}
-                  style={{ minHeight: 40, borderRadius: 20, padding: '4px 14px', border: '2px solid #C2410C', background: '#fff', color: '#9A3412', fontSize: 14, fontWeight: 900 }}>{v}</button>
+                  style={{ minHeight: 40, borderRadius: 20, padding: '4px 14px', border: '2px solid var(--danger)', background: 'var(--card)', color: 'var(--danger-ink)', fontSize: 14, fontWeight: 900 }}>{v}</button>
               ))}
             </div>
           </div>
@@ -424,29 +424,29 @@ export function MarkEditor() {
         {errs.length === 0 && <span style={{ fontSize: 13, color: 'var(--muted)' }}>No hay criterios marcados ✗ en la puntuación de esta prueba.</span>}
         {errs.map((er) => (
           <div key={er.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 4px 2px 8px', borderRadius: 12, border: pending === er.key ? '2px solid #C2410C' : '1.5px solid var(--line)', background: pending === er.key ? '#FDEDE4' : '#fff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 4px 2px 8px', borderRadius: 12, border: pending === er.key ? '2px solid var(--danger)' : '1.5px solid var(--line)', background: pending === er.key ? 'var(--danger-soft)' : 'var(--card)' }}>
               <button onClick={() => pickErr(er.key)} style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 0, textAlign: 'left' }}>
-                <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, ...(er.n ? { background: '#E5322D', color: '#fff' } : { background: '#FDEDE4', color: '#C2410C' }) }}>{er.n || '✗'}</span>
+                <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, ...(er.n ? { background: '#E5322D', color: '#fff' } : { background: 'var(--danger-soft)', color: 'var(--danger)' }) }}>{er.n || '✗'}</span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: 15, fontWeight: 900, color: '#1B2733' }}>{er.label}</span>
+                  <span style={{ fontSize: 15, fontWeight: 900, color: 'var(--ink)' }}>{er.label}</span>
                   <span style={{ fontSize: 12, color: 'var(--muted)' }}>{[er.when, er.n ? `en ${er.where}` : 'sin poner'].filter(Boolean).join(' · ')}</span>
                 </span>
               </button>
               <button aria-label={`Editar texto de ${er.label}`} onClick={() => { if (editing === er.key) setEditing(null); else { setEditing(er.key); setEditText(er.label) } }}
-                style={{ width: 44, height: 44, border: 'none', background: 'none', color: '#0A6FA8', fontSize: 18 }}>✎</button>
+                style={{ width: 44, height: 44, border: 'none', background: 'none', color: 'var(--blue)', fontSize: 18 }}>✎</button>
             </div>
             {editing === er.key && (
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
                 <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>Texto en la leyenda
                   <input value={editText} maxLength={40} autoFocus onChange={(e) => setEditText(e.target.value)}
-                    style={{ height: 44, borderRadius: 10, border: '1.5px solid #0A6FA8', padding: '0 10px', fontSize: 15, fontFamily: 'inherit' }} />
+                    style={{ height: 44, borderRadius: 10, border: '1.5px solid var(--blue)', padding: '0 10px', fontSize: 15, fontFamily: 'inherit' }} />
                 </label>
-                <button onClick={() => { saveLabel(er.key, editText); setEditing(null) }} style={{ height: 44, padding: '0 14px', border: 'none', borderRadius: 10, background: '#0A6FA8', color: '#fff', fontSize: 14, fontWeight: 900 }}>Listo</button>
+                <button onClick={() => { saveLabel(er.key, editText); setEditing(null) }} style={{ height: 44, padding: '0 14px', border: 'none', borderRadius: 10, background: 'var(--blue)', color: '#fff', fontSize: 14, fontWeight: 900 }}>Listo</button>
               </div>
             )}
           </div>
         ))}
-        <button onClick={addOther} style={{ height: 44, borderRadius: 12, border: '1.5px dashed #CBD5DF', background: '#fff', color: '#1B2733', fontSize: 14, fontWeight: 900 }}>+ Otro error</button>
+        <button onClick={addOther} style={{ height: 44, borderRadius: 12, border: '1.5px dashed var(--border)', background: 'var(--card)', color: 'var(--ink)', fontSize: 14, fontWeight: 900 }}>+ Otro error</button>
         <div style={{ height: 1, background: 'var(--line)', margin: '2px 0' }} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <span style={label}>Foto</span>
@@ -481,7 +481,7 @@ export function MarkEditor() {
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           {selected && (
             <button onClick={() => { save(marks.filter((m) => m.id !== selected.id)); setSel(null) }}
-              style={{ ...tool, color: '#C2410C' }}>Borrar marca</button>
+              style={{ ...tool, color: 'var(--danger)' }}>Borrar marca</button>
           )}
           {selected?.err && (
             <button onClick={() => save(marks.map((m) => (m.id === selected.id ? { ...m, err: undefined } : m)))} style={tool}>Quitar error</button>
@@ -493,7 +493,7 @@ export function MarkEditor() {
             setPhoto(p ?? null); setMarks(p?.marks ?? []); setSel(null)
           }}>Reemplazar foto</PickImage>
           <button onClick={async () => { if (window.confirm('¿Borrar esta foto del registro visual?')) { await deletePhoto(photo.id); goBack(nav, back) } }}
-            style={{ marginLeft: 'auto', border: 'none', background: 'none', color: '#C2410C', fontSize: 13, fontWeight: 900, height: 40 }}>Borrar foto</button>
+            style={{ marginLeft: 'auto', border: 'none', background: 'none', color: 'var(--danger)', fontSize: 13, fontWeight: 900, height: 40 }}>Borrar foto</button>
         </div>
       </div>
     </div>
