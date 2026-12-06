@@ -47,7 +47,7 @@ export function errorNumbers(photos: Photo[]): Record<string, number> {
   return out
 }
 
-export interface VisualRow { skill: Skill; comment: string; photos: Photo[]; nums: Record<string, number>; legend: { n: number; label: string; color: string }[] }
+export interface VisualRow { skill: Skill; comment: string; photos: Photo[]; nums: Record<string, number>; legend: { n: number; label: string; color: string; ink: string; outline?: string }[] }
 
 /** Habilidades que van a la página 3: incluidas, con al menos una foto (máx. 4). Leyenda de errores una vez por fila. */
 export function visualRows(v: KidVisual | null): VisualRow[] {
@@ -61,7 +61,8 @@ export function visualRows(v: KidVisual | null): VisualRow[] {
     const nums = errorNumbers(photos)
     const legend = Object.entries(nums).sort((a, b) => a[1] - b[1]).map(([k, n]) => {
       const m = photos.flatMap((p) => p.marks ?? []).find((x) => x.err === k)
-      return { n, label: errorLabel(sk.id, k, sk.criteria, note?.labels), color: MARK_COLORS[m?.color ?? 'rojo'].hex }
+      const c = MARK_COLORS[m?.color ?? 'rojo']
+      return { n, label: errorLabel(sk.id, k, sk.criteria, note?.labels), color: c.hex, ink: c.ink, outline: c.outline }
     })
     rows.push({ skill: sk, comment: note?.comment ?? '', photos, nums, legend })
   }
@@ -86,9 +87,9 @@ export function VisualScreen() {
     <>
       <Top title="Registro visual" sub={`${kid.name} · ${dateText(s.date)}`} back={`/sesion/${s.id}/informe/${kid.id}`} smartBack />
       <main className="content">
-        <div className="banner info">
-          Saca cada foto desde el reproductor de la prueba (botón de cámara) y elige la fase. Luego toca una foto para marcar los errores de la habilidad con círculos o líneas. Las fotos quedan solo en este celular.
-        </div>
+        <p className="hint" style={{ margin: 0 }}>
+          Saca las fotos desde el reproductor de cada prueba (botón de cámara). Toca una foto para marcar los errores. Las fotos quedan solo en este celular.
+        </p>
         {candidates > MAX_VISUAL_SKILLS && (
           <div className="banner warn">Hay {candidates} habilidades con fotos y en la página entran {MAX_VISUAL_SKILLS}. Desmarca las que no quieras mostrar; si no, van las 4 primeras.</div>
         )}
@@ -339,7 +340,7 @@ export function MarkEditor() {
   const toolBtn: CSSProperties = { ...tool, height: 44 }
   const label: CSSProperties = { fontSize: 12, fontWeight: 900, color: 'var(--muted)', width: 52, flex: 'none' }
   const cur = selected ? { color: selected.color, width: selected.width } : style
-  const hex = MARK_COLORS[cur.color].hex
+  const hex = cur.color === 'azul' ? '#95A2B4' : MARK_COLORS[cur.color].hex // muestra en los botones (el claro se pinta gris para verse sobre blanco)
   // Errores de la habilidad: los ✗ de la puntuación (en cualquier intento), los agregados a mano y los ya puestos.
   const rowPhotos = skillPhotos(vis, skillId, { ...photo, marks })
   const nums = errorNumbers(rowPhotos)
@@ -377,7 +378,7 @@ export function MarkEditor() {
               style={{ flex: 1, minWidth: 0, minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 900, lineHeight: 1.15, padding: '2px 4px', position: 'relative',
                 border: on ? '2px solid var(--blue)' : 'none', background: on ? 'var(--blue-soft)' : 'var(--bg)', color: on ? 'var(--blue-dark)' : p ? 'var(--muted)' : '#B8C4CF' }}>
               {ph.name.split(' · ')[0]}
-              {hasErr && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: 4, background: '#E5322D' }} />}
+              {hasErr && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: 4, background: '#F2694B' }} />}
             </button>
           )
         })}
@@ -426,7 +427,7 @@ export function MarkEditor() {
           <div key={er.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 4px 2px 8px', borderRadius: 12, border: pending === er.key ? '2px solid var(--danger)' : '1.5px solid var(--line)', background: pending === er.key ? 'var(--danger-soft)' : 'var(--card)' }}>
               <button onClick={() => pickErr(er.key)} style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 0, textAlign: 'left' }}>
-                <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, ...(er.n ? { background: '#E5322D', color: '#fff' } : { background: 'var(--danger-soft)', color: 'var(--danger)' }) }}>{er.n || '✗'}</span>
+                <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, ...(er.n ? { background: '#F2694B', color: '#fff' } : { background: 'var(--danger-soft)', color: 'var(--danger)' }) }}>{er.n || '✗'}</span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                   <span style={{ fontSize: 15, fontWeight: 900, color: 'var(--ink)' }}>{er.label}</span>
                   <span style={{ fontSize: 12, color: 'var(--muted)' }}>{[er.when, er.n ? `en ${er.where}` : 'sin poner'].filter(Boolean).join(' · ')}</span>
@@ -466,7 +467,7 @@ export function MarkEditor() {
           <span style={label}>Color</span>
           {(Object.keys(MARK_COLORS) as MarkColor[]).map((c) => (
             <button key={c} role="radio" aria-checked={cur.color === c} onClick={() => pick({ color: c })} style={{ ...tool, flex: 1, ...(cur.color === c ? on : {}) }}>
-              <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 8, background: MARK_COLORS[c].hex }} />{MARK_COLORS[c].label}
+              <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 8, background: MARK_COLORS[c].hex, boxShadow: MARK_COLORS[c].outline ? `inset 0 0 0 1.5px ${MARK_COLORS[c].outline}` : undefined }} />{MARK_COLORS[c].label}
             </button>
           ))}
         </div>
@@ -542,7 +543,7 @@ export function VisualPageBody({ rows, styles }: { rows: VisualRow[]; styles: { 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
                 {r.legend.map((l) => (
                   <span key={l.n} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: INK, lineHeight: 1.3 }}>
-                    <span aria-hidden="true" style={{ flex: 'none', width: 15, height: 15, borderRadius: 8, background: l.color, color: '#fff', fontSize: 9.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{l.n}</span>
+                    <span aria-hidden="true" style={{ flex: 'none', width: 15, height: 15, borderRadius: 8, background: l.color, color: l.ink, boxShadow: l.outline ? `inset 0 0 0 1px ${l.outline}` : undefined, fontSize: 9.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{l.n}</span>
                     {l.label}
                   </span>
                 ))}

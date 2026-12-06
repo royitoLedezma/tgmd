@@ -33,7 +33,7 @@ export function ScoreKids() {
     <>
       <Top title="Puntuar" sub={dateText(s.date)} back={`/sesion/${s.id}`} />
       <main className="content">
-        <div className="banner info">Elige un niño. Verás sus videos en cámara lenta y marcarás cada criterio con ✓ o ✗.</div>
+        <p className="hint" style={{ margin: 0 }}>Elige un niño para ver sus videos en cámara lenta y marcar cada criterio con ✓ o ✗.</p>
         {sessionKids.map((k) => {
           const sc = scores.find((x) => x.id === scoreId(s.id, k.id))
           const p = progress(sc)
@@ -293,7 +293,7 @@ export function ScoreSkill() {
     width: 52, height: 44, borderRadius: 10, fontSize: 20, fontWeight: 900, flexShrink: 0,
     ...(v === 1 ? { border: 'none', background: 'var(--green)', color: '#fff' }
       : v === 0 ? { border: 'none', background: 'var(--danger)', color: '#fff' }
-        : { border: '2px dashed var(--amber-line)', background: 'var(--amber-bg)', color: 'var(--amber-ink)' }),
+        : { border: '2px dashed var(--border)', background: 'var(--blue-soft)', color: 'var(--muted)' }),
   })
   const word = (v: Mark) => (v === 1 ? 'logrado' : v === 0 ? 'no logrado' : 'sin marcar')
 
@@ -316,9 +316,12 @@ export function ScoreSkill() {
           const on = sk.id === skill.id
           return (
             <button key={sk.id} onClick={() => go(sk)} aria-label={`${sk.name}${done ? ', completa' : ''}`} aria-current={on}
-              style={{ minWidth: 34, height: 34, borderRadius: 8, fontSize: 13, fontWeight: 900, flexShrink: 0,
-                border: on ? '2px solid var(--blue)' : 'none', background: done ? 'var(--green-soft)' : q.marked ? 'var(--amber-soft)' : 'var(--bg)', color: done ? 'var(--green-ink)' : q.marked ? 'var(--amber-ink)' : 'var(--muted)' }}>
+              style={{ minWidth: 36, height: 36, borderRadius: 8, fontSize: 13, fontWeight: 900, flexShrink: 0, position: 'relative',
+                border: on ? '2px solid var(--blue)' : 'none', background: 'var(--bg)', color: done ? 'var(--blue-dark)' : q.marked ? 'var(--ink)' : 'var(--muted)' }}>
               {i + 1}
+              {/* Completa: ✓ chico azul marino · a medias: punto coral · vacía: solo el número en gris */}
+              {done && <span aria-hidden="true" style={{ position: 'absolute', top: 1, right: 3, fontSize: 9, lineHeight: 1, color: 'var(--blue-dark)' }}>✓</span>}
+              {!done && q.marked > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3, background: 'var(--accent)' }} />}
             </button>
           )
         })}
@@ -364,7 +367,7 @@ export function ScoreSkill() {
           <span style={{ fontSize: 13, color: 'var(--muted)' }}>Puntaje {skill.name}</span>
           <span style={{ fontSize: 24, fontWeight: 900 }}>{p.points} <span style={{ fontSize: 15, color: 'var(--muted)' }}>/ {maxScore(skill)}</span></span>
         </div>
-        <span style={{ fontSize: 13, fontWeight: 900, padding: '6px 10px', borderRadius: 8, ...(pendingMarks ? { background: 'var(--amber-soft)', color: 'var(--amber-ink)' } : { background: 'var(--green-soft)', color: 'var(--green-ink)' }) }}>
+        <span style={{ fontSize: 13, fontWeight: 900, padding: '6px 10px', borderRadius: 8, ...(pendingMarks ? { background: 'var(--bg)', color: 'var(--accent-ink)' } : { background: 'var(--green-soft)', color: 'var(--green-ink)' }) }}>
           {pendingMarks ? `${pendingMarks} sin marcar` : 'Completo'}
         </span>
         <span style={{ flex: 1 }} />

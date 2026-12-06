@@ -38,7 +38,7 @@ export function FolderList() {
     <>
       <Top title="Carpetas" sub={`${folders.length} ${folders.length === 1 ? 'carpeta' : 'carpetas'} · ${plural(kids.length)}`} />
       <main className="content">
-        {folders.length === 0 && <div className="banner info">Crea una carpeta por cliente o grupo (por ejemplo, un colegio o un club) para tener a los niños ordenados.</div>}
+        {folders.length === 0 && <div className="hint">Crea una carpeta por cliente o grupo (por ejemplo, un colegio o un club) para tener a los niños ordenados.</div>}
         {folders.map((f) => {
           const n = kids.filter((k) => k.folderId === f.id).length
           return (
@@ -317,9 +317,9 @@ function PhotoBackup() {
   }
   return (
     <>
-      <div className="section-title">Fotos del registro visual</div>
-      <div className="banner info">Las fotos de la página 3, con sus marcas y leyendas, están guardadas solo en este celular. Descarga una copia de vez en cuando y guárdala en tu Drive; con ella las recuperas en este u otro celular.</div>
-      <button className="btn primary" disabled={busy} onClick={download}>{busy ? 'Un momento…' : 'Descargar copia de las fotos'}</button>
+      <div className="section-title" style={{ fontSize: 13 }}>Fotos del registro visual</div>
+      <p className="hint" style={{ margin: 0 }}>Las fotos de la página 3, con sus marcas y leyendas, están solo en este celular. Descarga una copia de vez en cuando y guárdala en tu Drive.</p>
+      <button className="btn ghost" disabled={busy} onClick={download}>{busy ? "Un momento…" : "Descargar copia de las fotos"}</button>
       <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
         Cargar una copia de las fotos
         <input type="file" accept=".zip,application/zip" disabled={busy} style={{ display: 'none' }} onChange={(e) => { restore(e.target.files?.[0]); e.target.value = '' }} />
@@ -373,7 +373,7 @@ export function Settings() {
         </div>
         <div className="section-title">Tablas normativas (privadas)</div>
         {norms
-          ? <div className="banner ok">Tablas cargadas en tu cuenta. Se usan para el puntaje estándar, percentil, edad equivalente y GMQ.</div>
+          ? <p className="hint" style={{ margin: 0 }}>✓ Tablas cargadas en tu cuenta (puntaje estándar, percentil, edad equivalente y GMQ).</p>
           : <div className="banner warn">Aún no cargaste las tablas del manual. Sin ellas solo se calculan los puntajes brutos y los %.</div>}
         <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {norms ? 'Reemplazar archivo de tablas' : 'Cargar archivo de tablas'}
@@ -386,11 +386,11 @@ export function Settings() {
         </label>
         {normMsg && <div className={`banner ${normMsg.kind}`}>{normMsg.text}</div>}
         <InstallBlock />
-        <div className="section-title">Respaldo</div>
-        <div className="banner info">Guarda en un archivo una copia de tus carpetas y niños ({folders.length} carpetas, {plural(kids.length)}; sin fotos). Puedes subirlo a tu Drive.</div>
-        <button className="btn primary" onClick={download}>Descargar respaldo</button>
+        <div className="section-title">Copias de seguridad</div>
+        <p className="hint" style={{ margin: 0 }}>Copia de tus carpetas, niños y puntajes ({folders.length} carpetas, {plural(kids.length)}), sin fotos. Puedes subirla a tu Drive.</p>
+        <button className="btn ghost" onClick={download}>Descargar copia de los datos</button>
         <label className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          Cargar un respaldo
+          Cargar una copia de los datos
           <input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => restore(e.target.files?.[0])} />
         </label>
         {msg && <div className={`banner ${msg.kind}`}>{msg.text}</div>}
@@ -411,7 +411,7 @@ function InstallBlock() {
       {can ? (
         <button className="btn primary" onClick={installApp}>Instalar app</button>
       ) : (
-        <div className="banner info">
+        <div className="hint">
           Abre esta página en <strong>Chrome</strong>, toca los tres puntos ⋮ (arriba a la derecha) y elige
           <strong> “Instalar app”</strong> o <strong>“Agregar a la pantalla principal”</strong>.
         </div>

@@ -54,15 +54,15 @@ function SessionCard({ s }: { s: Session }) {
   const total = s.kidIds.length * CLIPS_PER_KID
   const done = okCount(clips)
   const st = sessionStatus(s, scores, clips)
-  const color = st.done ? 'var(--green)' : '#B45309'
+  const color = st.done ? 'var(--blue)' : 'var(--accent)'
   return (
-    <Link to={`/sesion/${s.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit', borderLeft: `6px solid ${color}`, background: st.done ? 'var(--green-soft)' : 'var(--amber-bg)' }}>
+    <Link to={`/sesion/${s.id}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
       <span className="grow">
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span className="title" style={{ color }}>{sessionTitle(s, kids, folders)}</span>
+          <span className="title">{sessionTitle(s, kids, folders)}</span>
           <span style={{ fontSize: 12, fontWeight: 900, padding: '3px 8px', borderRadius: 6, background: color, color: '#fff' }}>{st.label}</span>
         </span>
-        <span className="meta" style={{ fontWeight: 700, color: 'var(--body)' }}>{dateText(s.date)} · {plural(s.kidIds.length)}</span>
+        <span className="meta">{dateText(s.date)} · {plural(s.kidIds.length)}</span>
         <span className="meta">{total ? `${done} de ${total} videos grabados` : 'Sin niños todavía'}</span>
       </span>
       {Icon.chevron}
@@ -78,7 +78,7 @@ export function SessionList() {
       <Top title="Sesiones" sub="Grabación en la cancha" />
       <main className="content">
         {sessions.length === 0 && (
-          <div className="banner info">Una sesión es un día de evaluación. Agregas a los niños (de una o varias carpetas) y grabas sus pruebas.</div>
+          <div className="hint">Una sesión es un día de evaluación. Agregas a los niños (de una o varias carpetas) y grabas sus pruebas.</div>
         )}
         {sessions.map((s) => <SessionCard key={s.id} s={s} />)}
       </main>
@@ -97,7 +97,7 @@ export function SessionView() {
   const s = sessions.find((x) => x.id === id)
   const clips = useSessionClips(id)
   const storage = useStorageInfo()
-  const [sheet, setSheet] = useState<null | 'folders' | { folderId: string | null } | 'delete' | 'videos'>(null)
+  const [sheet, setSheet] = useState<null | 'folders' | { folderId: string | null } | 'delete' | 'videos' | 'menu' | 'settings' | 'add'>(null)
   const [picked, setPicked] = useState<string[]>([])
 
   if (!s) return (<><Top title="Sesión" back="/sesiones" /><main className="content"><div className="empty">Esta sesión ya no existe.</div></main></>)
@@ -108,74 +108,109 @@ export function SessionView() {
   const folderKids = (fid: string | null) => kids.filter((k) => (fid === null ? !k.folderId : k.folderId === fid))
   const addPicked = () => { updateSession(s.id, { kidIds: [...s.kidIds, ...picked.filter((p) => !s.kidIds.includes(p))] }); setPicked([]); setSheet(null) }
 
+  // Avance: videos grabados y niños con la puntuación completa. El botón principal es el siguiente paso.
+  const totalVideos = sessionKids.length * CLIPS_PER_KID
+  const videos = okCount(clips)
+  const scoredKids = s.kidIds.filter((k) => progress(scores.find((x) => x.id === scoreId(s.id, k))).marked >= MARKS_PER_KID).length
+  const recDone = totalVideos > 0 && videos >= totalVideos
+  const deleted = !!clips && [...clips.values()].some((c) => c.deleted)
+  const next: 'grabar' | 'puntuar' | 'resultados' = scoredKids >= sessionKids.length && sessionKids.length ? 'resultados' : recDone || deleted ? 'puntuar' : 'grabar'
+  const mixed = new Set(sessionKids.map((k) => k.folderId ?? '')).size > 1
+  const stepBtn = (on: boolean) => ({ height: 50, borderRadius: 12, fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%',
+    ...(on ? { border: 'none', background: 'var(--blue)', color: '#fff' } : { border: '1.5px solid var(--border)', background: 'var(--card)', color: 'var(--blue-dark)' }) }) as const
+  const bar = (pct: number) => (
+    <span style={{ height: 5, borderRadius: 3, background: 'var(--line)', overflow: 'hidden', display: 'block' }}>
+      <span style={{ display: 'block', height: '100%', width: `${Math.min(100, pct)}%`, background: 'var(--blue)' }} />
+    </span>
+  )
+
   return (
     <>
-      <Top title={sessionTitle(s, kids, folders)} sub={sessionKids.length ? `${dateText(s.date)} · ${plural(sessionKids.length)} · ${okCount(clips)} de ${sessionKids.length * CLIPS_PER_KID} videos` : `${dateText(s.date)} · Agrega a los niños`}
-        back="/sesiones" right={<button className="icon-btn" aria-label="Eliminar la sesión completa" onClick={() => setSheet('delete')}>{Icon.trash}</button>} />
+      <Top title={sessionTitle(s, kids, folders)} sub={`${dateText(s.date)} · ${sessionKids.length ? plural(sessionKids.length) : 'Agrega a los niños'}`}
+        back="/sesiones" right={<button className="icon-btn" aria-label="Más opciones de la sesión" onClick={() => setSheet('menu')}>{Icon.more}</button>} />
       <main className="content">
-        <div className="field">
-          <label htmlFor="sdate">Fecha del test</label>
-          <input id="sdate" className="input" type="date" value={s.date} onChange={(e) => e.target.value && updateSession(s.id, { date: e.target.value })} />
-        </div>
-        <div className="field">
-          <span className="label">¿Cómo vas a grabar?</span>
-          <div className="seg c2">
-            <button className={s.mode === 'grupal' ? 'on' : ''} aria-pressed={s.mode === 'grupal'} onClick={() => setMode('grupal')}>Grupal · por estaciones</button>
-            <button className={s.mode === 'individual' ? 'on' : ''} aria-pressed={s.mode === 'individual'} onClick={() => setMode('individual')}>Individual · por niño</button>
-          </div>
-          <span className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>
-            {s.mode === 'grupal' ? 'Grabas una prueba con todos los niños y luego pasas a la siguiente.' : 'Grabas las 12 pruebas de un niño y luego pasas al siguiente.'}
+        <button className="card" onClick={() => setSheet('settings')} style={{ minHeight: 0, padding: '10px 12px' }}>
+          <span className="grow">
+            <span className="meta" style={{ fontSize: 12 }}>Fecha y forma de grabar</span>
+            <span style={{ fontSize: 15, fontWeight: 900 }}>{dateText(s.date)} · {s.mode === 'grupal' ? 'Grupal, por estaciones' : 'Individual, por niño'}</span>
           </span>
-        </div>
+          <span style={{ fontSize: 14, fontWeight: 900, color: 'var(--blue-dark)' }}>Cambiar</span>
+        </button>
 
-        {sessionKids.length > 0 && clips && okCount(clips) >= sessionKids.length * CLIPS_PER_KID && (
-          <div className="banner ok"><strong>Grabación completa.</strong> Todos los videos están en este celular. El siguiente paso es puntuarlos.</div>
+        {sessionKids.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            <div className="card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6, minHeight: 0, padding: '10px 12px' }}>
+              <span className="meta" style={{ fontSize: 12 }}>Grabación</span>
+              <span style={{ fontSize: 18, fontWeight: 900 }}>{deleted && !videos ? 'Videos borrados' : `${videos} / ${totalVideos}`}</span>
+              {bar(totalVideos ? (videos / totalVideos) * 100 : 0)}
+            </div>
+            <div className="card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6, minHeight: 0, padding: '10px 12px' }}>
+              <span className="meta" style={{ fontSize: 12 }}>Puntuación</span>
+              <span style={{ fontSize: 18, fontWeight: 900 }}>{scoredKids} de {plural(sessionKids.length)}</span>
+              {bar((scoredKids / sessionKids.length) * 100)}
+            </div>
+          </div>
         )}
-        <div className="section-title">Niños en esta sesión</div>
+
+        <div className="section-title">Niños</div>
         {sessionKids.map((k) => {
           const done = okCount(clips, k.id)
           const folder = folders.find((f) => f.id === k.folderId)?.name ?? 'Sin carpeta'
           const warn = !k.birthDate ? 'Falta la fecha de nacimiento' : !k.sex ? 'Falta el sexo' : tooSoonWarning(sessions, k.id, s)
+          const meta = [`${done} de ${CLIPS_PER_KID} videos`, s.absent.includes(k.id) ? 'Ausente' : k.birthDate ? ageText(k.birthDate) : '', mixed ? folder : ''].filter(Boolean).join(' · ')
           return (
-            <div key={k.id} className={`card${warn ? ' warn' : ''}`} style={{ padding: '10px 4px 10px 14px', minHeight: 60 }}>
+            <div key={k.id} className="card" style={{ padding: '10px 4px 10px 14px', minHeight: 56 }}>
               <span className="grow">
                 <span className="title" style={{ fontSize: 16 }}>{k.name}</span>
-                <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span className="tag-info" style={{ padding: '3px 8px' }}>{folder}</span>
-                  <span className="meta">{done} de {CLIPS_PER_KID} videos{s.absent.includes(k.id) ? ' · Ausente' : ''}</span>
-                </span>
-                {warn ? <span className="tag-warn">{warn}</span> : <span className="meta">{ageText(k.birthDate)}</span>}
+                <span className="meta">{meta}</span>
+                {warn && <span className="tag-warn">{warn}</span>}
               </span>
-              <button className="icon-btn light" style={{ background: 'transparent' }} aria-label={`Quitar a ${k.name} de la sesión`} onClick={() => removeKid(k.id)}>✕</button>
+              <button className="icon-btn light" style={{ background: 'transparent', color: 'var(--muted)' }} aria-label={`Quitar a ${k.name} de la sesión`} onClick={() => removeKid(k.id)}>✕</button>
             </div>
           )
         })}
-        <div className="seg c2">
-          <button onClick={() => setSheet('folders')} style={{ color: 'var(--blue)', borderColor: 'var(--blue)', fontWeight: 900 }}>+ De una carpeta</button>
-          <button onClick={() => nav(`/nino/nuevo?sesion=${s.id}`)} style={{ color: 'var(--blue)', borderColor: 'var(--blue)', fontWeight: 900 }}>+ Niño nuevo</button>
-        </div>
-        {videosMB(clips) > 0 && (
-          <button className="btn ghost" style={{ color: 'var(--red)', borderColor: 'var(--red-soft)', fontSize: 15 }} onClick={() => setSheet('videos')}>
-            Borrar solo los videos ({videosMB(clips) < 1 ? '<1' : Math.round(videosMB(clips))} MB)
-          </button>
-        )}
-        {clips && videosMB(clips) === 0 && okCount(clips) > 0 && [...clips.values()].some((c) => c.deleted) && (
-          <div className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>Los videos de esta sesión ya se borraron. Los puntajes e informes se conservan.</div>
-        )}
-        {storage && (
-          <div className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>
-            Espacio usado por la app: {storage.usedMB} MB · libre aprox.: {(storage.freeMB / 1000).toFixed(1)} GB
-          </div>
-        )}
+        <button onClick={() => setSheet('add')} style={{ alignSelf: 'center', border: 'none', background: 'none', color: 'var(--blue-dark)', fontSize: 15, fontWeight: 900, padding: '10px 16px', minHeight: 44 }}>+ Agregar niños</button>
       </main>
       <div className="footer">
-        <div className="seg c3" style={{ gap: 8 }}>
-          <button className="btn" style={{ background: '#D7263D', color: '#fff', border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/grabar`)}>● Grabar</button>
-          <button className="btn primary" style={{ border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/puntuar`)}>✓ Puntuar</button>
-          <button className="btn" style={{ background: 'var(--green)', color: '#fff', border: 'none', fontSize: 15 }} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/resultados`)}>Resultados</button>
+        <div style={{ display: 'grid', gridTemplateColumns: next === 'grabar' ? '1.4fr 1fr 1fr' : next === 'puntuar' ? '1fr 1.4fr 1fr' : '1fr 1fr 1.4fr', gap: 8 }}>
+          <button style={stepBtn(next === 'grabar')} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/grabar`)}>
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)' }} />Grabar
+          </button>
+          <button style={stepBtn(next === 'puntuar')} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/puntuar`)}>✓ Puntuar</button>
+          <button style={stepBtn(next === 'resultados')} disabled={!sessionKids.length} onClick={() => nav(`/sesion/${s.id}/resultados`)}>Resultados</button>
         </div>
       </div>
 
+      {sheet === 'menu' && (
+        <Sheet title="Opciones de la sesión" onClose={() => setSheet(null)}>
+          {videosMB(clips) > 0 && <button className="btn soft" onClick={() => setSheet('videos')}>Borrar solo los videos ({videosMB(clips) < 1 ? '<1' : Math.round(videosMB(clips))} MB)</button>}
+          {deleted && videosMB(clips) === 0 && <p>Los videos de esta sesión ya se borraron. Los puntajes e informes se conservan.</p>}
+          {storage && <p className="hint">Espacio usado por la app: {storage.usedMB} MB · libre aprox.: {(storage.freeMB / 1000).toFixed(1)} GB</p>}
+          <button className="btn soft danger-text" onClick={() => setSheet('delete')}>Eliminar sesión</button>
+        </Sheet>
+      )}
+      {sheet === 'settings' && (
+        <Sheet title="Fecha y forma de grabar" onClose={() => setSheet(null)}>
+          <div className="field">
+            <label htmlFor="sdate">Fecha del test</label>
+            <input id="sdate" className="input" type="date" value={s.date} onChange={(e) => e.target.value && updateSession(s.id, { date: e.target.value })} />
+          </div>
+          <div className="field">
+            <span className="label">¿Cómo vas a grabar?</span>
+            <div className="seg c2">
+              <button className={s.mode === 'grupal' ? 'on' : ''} aria-pressed={s.mode === 'grupal'} onClick={() => setMode('grupal')}>Grupal · por estaciones</button>
+              <button className={s.mode === 'individual' ? 'on' : ''} aria-pressed={s.mode === 'individual'} onClick={() => setMode('individual')}>Individual · por niño</button>
+            </div>
+            <span className="hint">{s.mode === 'grupal' ? 'Grabas una prueba con todos los niños y luego pasas a la siguiente.' : 'Grabas las 12 pruebas de un niño y luego pasas al siguiente.'}</span>
+          </div>
+        </Sheet>
+      )}
+      {sheet === 'add' && (
+        <Sheet title="Agregar niños" onClose={() => setSheet(null)}>
+          <button className="btn soft" onClick={() => setSheet('folders')}>De una carpeta</button>
+          <button className="btn soft" onClick={() => nav(`/nino/nuevo?sesion=${s.id}`)}>Niño nuevo</button>
+        </Sheet>
+      )}
       {sheet === 'folders' && (
         <Sheet title="Agregar desde una carpeta" onClose={() => setSheet(null)}>
           {folders.map((f) => (

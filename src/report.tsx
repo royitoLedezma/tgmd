@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useStore, scoreId, setReportText, evaluatorName, type Kid, type Score, type Session, type Side } from './store'
 import { computeResult, aeToMonths, dateFromIso, addMonths, type Norms, type Result } from './calc'
 import { SKILLS } from './skills'
-import { goBack } from './ui'
+import { goBack, Sheet } from './ui'
 import type { TestData } from './excel'
 import { exportFoldersOf, folderLabel } from './exports'
 import { useKidVisual } from './photos'
@@ -549,6 +549,7 @@ export function ReportScreen() {
   const [scale, setScale] = useState(1)
   const [busy, setBusy] = useState(false)
   const [editTexts, setEditTexts] = useState(false)
+  const [menu, setMenu] = useState(false)
   useEffect(() => {
     const fit = () => setScale(Math.min(1, (window.innerWidth - 16) / 816))
     fit(); window.addEventListener('resize', fit)
@@ -581,33 +582,42 @@ export function ReportScreen() {
 
   return (
     <div style={{ background: 'var(--line)', minHeight: '100%' }}>
-      <div className="no-print" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--card)', borderBottom: '1px solid var(--line)', padding: 'calc(10px + env(safe-area-inset-top)) 10px 10px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="no-print" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--card)', borderBottom: '1px solid var(--line)', padding: 'calc(10px + env(safe-area-inset-top)) 10px 10px', display: 'flex', gap: 6, alignItems: 'center' }}>
         <button className="icon-btn light" aria-label="Volver" onClick={() => goBack(nav, kidId ? `/sesion/${s.id}/resultados/${kidId}` : `/sesion/${s.id}/resultados`)}>✕</button>
-        {kidId && (() => {
+        {kidId ? (() => {
           // Niño anterior / siguiente de la misma sesión, sin salir del informe.
           const i = s.kidIds.indexOf(kidId), prevK = s.kidIds[i - 1], nextK = s.kidIds[i + 1]
           const go = (k: string) => nav(`/sesion/${s.id}/informe/${k}`, { replace: true })
+          const arrow = (on: boolean): CSSProperties => ({ width: 36, height: 44, border: 'none', background: 'none', fontSize: 22, color: 'var(--muted)', opacity: on ? 1 : 0.3 })
           return (
             <>
-              <button className="icon-btn light" aria-label="Niño anterior" disabled={!prevK} onClick={() => prevK && go(prevK)} style={{ opacity: prevK ? 1 : 0.35 }}>‹</button>
-              <span style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-                <span style={{ fontWeight: 900, fontSize: 16 }}>{kidList[0]?.name ?? 'Informe gráfico'}</span>
+              <button aria-label="Niño anterior" disabled={!prevK} onClick={() => prevK && go(prevK)} style={arrow(!!prevK)}>‹</button>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                <span style={{ fontWeight: 900, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kidList[0]?.name ?? 'Informe'}</span>
                 <span style={{ fontSize: 12, color: 'var(--muted)' }}>Niño {i + 1} de {s.kidIds.length}</span>
               </span>
-              <button className="icon-btn light" aria-label="Niño siguiente" disabled={!nextK} onClick={() => nextK && go(nextK)} style={{ opacity: nextK ? 1 : 0.35 }}>›</button>
+              <button aria-label="Niño siguiente" disabled={!nextK} onClick={() => nextK && go(nextK)} style={arrow(!!nextK)}>›</button>
             </>
           )
-        })()}
-        {!kidId && <span style={{ flex: 1, fontWeight: 900, fontSize: 16, minWidth: 120 }}>{`Informes del grupo (${kidList.length})`}</span>}
-        <button style={{ ...btn, background: 'var(--bg)', color: 'var(--ink)' }} onClick={suggest}>Sugerir texto</button>
-        <button aria-pressed={editTexts} style={{ ...btn, ...(editTexts ? { background: 'var(--amber-soft)', color: 'var(--amber-ink)', boxShadow: 'inset 0 0 0 2px var(--amber-line)' } : { background: 'var(--bg)', color: 'var(--ink)' }) }} onClick={() => setEditTexts((x) => !x)}>{editTexts ? 'Listo con los textos' : 'Editar textos'}</button>
-        {kidId && <button style={{ ...btn, background: 'var(--bg)', color: 'var(--ink)' }} onClick={() => nav(`/sesion/${s.id}/registro/${kidId}`)}>Registro visual</button>}
-        <button style={{ ...btn, background: 'var(--green)', color: '#fff' }} disabled={busy} onClick={excel}>{busy ? 'Generando…' : `Excel de ${[...new Set(kidList.map((k) => folderLabel(k.folderId)))].join(' + ')}`}</button>
-        <button style={{ ...btn, background: 'var(--blue)', color: '#fff' }} onClick={() => window.print()}>PDF / Imprimir</button>
+        })() : <span style={{ flex: 1, fontWeight: 900, fontSize: 15 }}>Informes del grupo ({kidList.length})</span>}
+        <button style={{ ...btn, background: 'var(--blue)', color: '#fff' }} onClick={() => window.print()}>PDF</button>
+        <button className="icon-btn light" aria-label="Más opciones del informe" onClick={() => setMenu(true)} style={{ border: '2px solid var(--blue)', background: 'var(--card)', color: 'var(--blue-dark)' }}>⋯</button>
       </div>
-      <div className="no-print" style={{ padding: '8px 12px', fontSize: 13, color: 'var(--body)' }}>
-        Cada informe tiene 2 páginas, y una 3.ª con el registro visual si este celular tiene sus fotos (botón “Registro visual” en el informe de cada niño). Toca “Sugerir texto” para un borrador de conclusiones y recomendaciones, y edítalo en los recuadros amarillos de la página 2. Con “Editar textos” también puedes cambiar las frases automáticas de la página 1 (solo para este niño y esta evaluación). Para el PDF, elige “Guardar como PDF” en la ventana de impresión.
-      </div>
+      {editTexts && (
+        <div className="no-print" style={{ position: 'sticky', top: 64, zIndex: 4, background: 'var(--amber-bg)', color: 'var(--amber-ink)', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700 }}>
+          <span style={{ flex: 1 }}>Editando textos: toca una frase de la página 1 para cambiarla.</span>
+          <button onClick={() => setEditTexts(false)} style={{ border: 'none', borderRadius: 8, background: 'var(--blue)', color: '#fff', fontWeight: 900, fontSize: 13, padding: '8px 12px' }}>Listo</button>
+        </div>
+      )}
+      {menu && (
+        <Sheet title="Informe" onClose={() => setMenu(false)}>
+          <button className="btn soft" onClick={() => { setMenu(false); suggest() }}>Sugerir texto <span className="hint" style={{ display: 'block', fontWeight: 400 }}>Borrador de conclusiones y recomendaciones</span></button>
+          <button className="btn soft" onClick={() => { setMenu(false); setEditTexts(true) }}>Editar textos <span className="hint" style={{ display: 'block', fontWeight: 400 }}>Cambiar frases de este informe</span></button>
+          {kidId && <button className="btn soft" onClick={() => nav(`/sesion/${s.id}/registro/${kidId}`)}>Registro visual <span className="hint" style={{ display: 'block', fontWeight: 400 }}>Fotos y errores · página 3</span></button>}
+          <button className="btn soft" disabled={busy} onClick={async () => { await excel(); setMenu(false) }}>{busy ? 'Generando…' : `Excel de ${[...new Set(kidList.map((k) => folderLabel(k.folderId)))].join(' + ')}`}</button>
+          <p className="hint">Para el PDF, elige “Guardar como PDF” en la ventana de impresión. La página 3 sale solo en el celular que tiene las fotos.</p>
+        </Sheet>
+      )}
       <div className="report-wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '8px 8px 24px' }}>
         {kidList.map((k) => {
           const t = kidTests(k, s, sessions, scores, norms)

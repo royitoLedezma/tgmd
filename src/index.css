@@ -13,19 +13,19 @@
   --border: #C9D2DE;
   --bg: #EEF2F7;
   --card: #FFFFFF;
-  --amber-bg: #FFFBEB;
-  --amber-soft: #FEF3C7;
-  --amber-line: #F59E0B;
-  --amber-ink: #92400E;
-  --red: #B42318;
-  --red-soft: #FDECEC;
-  --danger: #C2410C;
-  --danger-soft: #FDEDE4;
-  --danger-ink: #9A3412;
-  --danger-line: #F2A07B;
-  --green: #0B7A61;
-  --green-soft: #DDF3EC;
-  --green-ink: #075E4A;
+  --amber-bg: #FDEEE9;     /* avisos: tinte coral (la paleta no usa ámbar) */
+  --amber-soft: #FDEEE9;
+  --amber-line: #F5A08C;
+  --amber-ink: #C2452A;
+  --red: #B23A22;          /* eliminar: coral oscuro */
+  --red-soft: #FDEEE9;
+  --danger: #F2694B;       /* ✗ no logrado: coral */
+  --danger-soft: #FDEEE9;
+  --danger-ink: #C2452A;
+  --danger-line: #F5A08C;
+  --green: #1F3A5F;        /* logrado / terminado: azul marino (la paleta no usa verde) */
+  --green-soft: #E3E9F2;
+  --green-ink: #16294A;
   --dashed: #9AAAB8;
   --shade: rgba(15,23,32,.5);
   color-scheme: light;
@@ -45,19 +45,19 @@
   --border: #33445B;
   --bg: #0E1520;
   --card: #172130;
-  --amber-bg: #2A2314;
-  --amber-soft: #3A2E12;
-  --amber-line: #C98A1E;
-  --amber-ink: #F5C26B;
-  --red: #E5534B;
-  --red-soft: #3A1D1D;
-  --danger: #D9592A;
-  --danger-soft: #36211A;
-  --danger-ink: #FFB59A;
+  --amber-bg: #3A2019;
+  --amber-soft: #3A2019;
+  --amber-line: #B8603E;
+  --amber-ink: #FF8E73;
+  --red: #FF8E73;
+  --red-soft: #3A2019;
+  --danger: #F2694B;
+  --danger-soft: #3A2019;
+  --danger-ink: #FF8E73;
   --danger-line: #B8603E;
-  --green: #1E8A6C;
-  --green-soft: #13302A;
-  --green-ink: #7FDDBF;
+  --green: #3E6FB5;
+  --green-soft: #1C2B42;
+  --green-ink: #9DBBE8;
   --dashed: #4A5B72;
   --shade: rgba(0,0,0,.6);
   color-scheme: dark;
@@ -90,16 +90,17 @@ a { color: var(--blue); }
 .card .title { font-size: 17px; font-weight: 900; }
 .card .meta { font-size: 13px; color: var(--muted); }
 .card .grow { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.card.warn { background: var(--amber-bg); border: 1.5px solid var(--amber-line); }
+.card.warn { background: var(--card); }
 .tag-warn { font-size: 13px; font-weight: 700; color: var(--amber-ink); }
-.tag-info { font-size: 12px; background: var(--blue-soft); color: var(--blue-dark); padding: 5px 8px; border-radius: 8px; align-self: flex-start; }
+.tag-info { font-size: 12px; color: var(--muted); align-self: flex-start; }
+.hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
 
 .btn { height: 52px; border-radius: 14px; border: none; font-size: 17px; font-weight: 900; width: 100%; }
 .btn.primary { background: var(--blue); color: #fff; }
 .btn.danger { background: var(--red); color: #fff; }
 .btn.ghost { background: var(--card); border: 1.5px solid var(--border); font-weight: 700; }
 .btn.soft { background: var(--bg); text-align: left; padding: 0 16px; font-weight: 700; }
-.btn.soft.danger-text { background: var(--red-soft); color: var(--red); }
+.btn.soft.danger-text { background: none; color: var(--muted); font-size: 14px; height: 40px; text-align: center; text-decoration: underline; }
 .btn.dashed { background: none; border: 1.5px dashed var(--dashed); color: var(--muted); font-size: 15px; font-weight: 700; }
 .btn:disabled { opacity: .5; }
 
@@ -126,7 +127,7 @@ a { color: var(--blue); }
 
 .banner { border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; }
 .banner.info { background: var(--blue-soft); color: var(--blue-dark); }
-.banner.warn { background: var(--amber-bg); color: var(--amber-ink); border: 1.5px solid var(--amber-line); }
+.banner.warn { background: var(--amber-bg); color: var(--amber-ink); }
 .banner.ok { background: var(--green-soft); color: var(--green-ink); }
 
 .empty { text-align: center; color: var(--muted); padding: 24px; font-size: 15px; }

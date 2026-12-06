@@ -3,9 +3,11 @@
 // El grosor también va en unidades de foto, así la marca se ve igual en el editor y en el informe.
 
 export type MarkColor = 'rojo' | 'azul'
-export const MARK_COLORS: Record<MarkColor, { hex: string; label: string }> = {
-  rojo: { hex: '#E5322D', label: 'Rojo' },
-  azul: { hex: '#1E5FD8', label: 'Azul' },
+// Solo colores de la paleta: coral y gris azulado casi blanco ("claro", con borde fino oscuro para verse en fondos claros).
+// Los nombres internos 'rojo' y 'azul' se conservan para no romper las marcas ya guardadas.
+export const MARK_COLORS: Record<MarkColor, { hex: string; label: string; ink: string; outline?: string }> = {
+  rojo: { hex: '#F2694B', label: 'Coral', ink: '#FFFFFF' },
+  azul: { hex: '#EEF2F7', label: 'Claro', ink: '#1B2733', outline: '#1B2733' },
 }
 export type MarkWidth = 'fino' | 'medio' | 'grueso'
 export const MARK_WIDTHS: Record<MarkWidth, { w: number; label: string }> = {
@@ -116,9 +118,12 @@ export function turnMarks(marks: Mark[], op: 'izq' | 'der' | 'espejo', H: number
 // ---------- Dibujo ----------
 /** Una marca dibujada en SVG (unidades de foto). Óvalos sin relleno. */
 export function MarkShape({ m }: { m: Mark }) {
-  const stroke = MARK_COLORS[m.color].hex, sw = MARK_WIDTHS[m.width].w
-  if (m.type === 'line') return <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={stroke} strokeWidth={sw} strokeLinecap="round" />
-  return <ellipse cx={m.cx} cy={m.cy} rx={m.rx} ry={m.ry} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`} fill="none" stroke={stroke} strokeWidth={sw} />
+  const c = MARK_COLORS[m.color], sw = MARK_WIDTHS[m.width].w
+  // La marca clara lleva debajo un trazo oscuro un poco más ancho (borde fino) para verse también en fondos claros.
+  const draw = (stroke: string, w: number) => m.type === 'line'
+    ? <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={stroke} strokeWidth={w} strokeLinecap="round" />
+    : <ellipse cx={m.cx} cy={m.cy} rx={m.rx} ry={m.ry} transform={`rotate(${m.rot} ${m.cx} ${m.cy})`} fill="none" stroke={stroke} strokeWidth={w} />
+  return <g>{c.outline && draw(c.outline, sw + Math.max(3, sw * 0.5))}{draw(c.hex, sw)}</g>
 }
 
 /** Dónde va el número de una marca de error: arriba a la derecha del óvalo, o pasando el extremo final de la línea. */
@@ -136,8 +141,8 @@ export function Badge({ m, n, r }: { m: Mark; n: number; r: number }) {
   const [x, y] = badgePoint(m, r)
   return (
     <g>
-      <circle cx={x} cy={y} r={r} fill={MARK_COLORS[m.color].hex} stroke="#fff" strokeWidth={r * 0.16} />
-      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={r * 1.25} fontWeight={800} style={{ fontFamily: 'Manrope, system-ui, sans-serif' }}>{n}</text>
+      <circle cx={x} cy={y} r={r} fill={MARK_COLORS[m.color].hex} stroke={MARK_COLORS[m.color].outline ?? '#fff'} strokeWidth={r * 0.16} />
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={MARK_COLORS[m.color].ink} fontSize={r * 1.25} fontWeight={800} style={{ fontFamily: 'Manrope, system-ui, sans-serif' }}>{n}</text>
     </g>
   )
 }

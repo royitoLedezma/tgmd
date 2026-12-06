@@ -196,7 +196,7 @@ export function Recorder() {
             <span>{done} de {total} videos</span>
           </div>
           <div style={{ height: 6, background: '#2A3642', borderRadius: 3, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${total ? Math.round((done / total) * 100) : 0}%`, background: '#3DD6A3' }} />
+            <div style={{ height: '100%', width: `${total ? Math.round((done / total) * 100) : 0}%`, background: '#F2694B' }} />
           </div>
         </div>
       </div>
@@ -213,7 +213,7 @@ export function Recorder() {
             {!recording && <span style={{ fontSize: 12, fontWeight: 900, color: 'var(--blue)', textAlign: 'center' }}>⇄<br />Cambiar</span>}
           </button>
           {manual && !recording && (
-            <button onClick={jumpToPending} style={{ margin: '8px 16px 0', background: 'transparent', color: '#8CC8F0', border: '1.5px solid #2A3642', borderRadius: 12, height: 40, fontSize: 14, fontWeight: 700 }}>
+            <button onClick={jumpToPending} style={{ margin: '8px 16px 0', background: 'transparent', color: '#9DBBE8', border: '1.5px solid #2A3642', borderRadius: 12, height: 40, fontSize: 14, fontWeight: 700 }}>
               {clips && nextSlot(order, s, clips, cur) ? 'Ir a lo que falta grabar →' : 'Listo, terminar →'}
             </button>
           )}
@@ -221,7 +221,7 @@ export function Recorder() {
           <div style={{ flex: 1, position: 'relative', margin: '12px 16px', borderRadius: 16, overflow: 'hidden', background: '#1C2731', border: `3px solid ${recording ? '#FF4D5E' : '#1C2731'}` }}>
             <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             <div style={{ position: 'absolute', top: 10, left: 10, background: 'rgba(0,0,0,.55)', borderRadius: 8, padding: '6px 10px', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {recording ? <><span style={{ width: 10, height: 10, borderRadius: 5, background: '#FF4D5E' }} /> Grabando 00:{String(elapsed).padStart(2, '0')}</> : 'Listo para grabar'}
+              {recording ? <><span style={{ width: 10, height: 10, borderRadius: 5, background: '#F2694B' }} /> Grabando 00:{String(elapsed).padStart(2, '0')}</> : 'Listo para grabar'}
             </div>
             {camError && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', fontSize: 15 }}>{camError}</div>}
           </div>
@@ -232,14 +232,14 @@ export function Recorder() {
             <button onClick={skip} disabled={recording} style={{ justifySelf: 'start', background: '#2A3642', color: '#fff', border: 'none', borderRadius: 12, padding: '0 16px', height: 48, fontSize: 15, fontWeight: 700 }}>Saltar</button>
             <button aria-label={recording ? 'Detener y guardar' : 'Grabar'} disabled={!!camError} onClick={recording ? stop : start}
               style={{ justifySelf: 'center', width: 84, height: 84, borderRadius: 42, border: '5px solid #fff', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, opacity: camError ? 0.4 : 1 }}>
-              <span style={recording ? { width: 30, height: 30, borderRadius: 6, background: '#FF4D5E' } : { width: 62, height: 62, borderRadius: 31, background: '#FF4D5E' }} />
+              <span style={recording ? { width: 30, height: 30, borderRadius: 6, background: '#F2694B' } : { width: 62, height: 62, borderRadius: 31, background: '#F2694B' }} />
             </button>
             <button onClick={() => setPicker(cur)} disabled={recording} style={{ justifySelf: 'end', background: '#2A3642', color: '#fff', border: 'none', borderRadius: 12, padding: '0 16px', height: 48, fontSize: 15, fontWeight: 700 }}>Elegir</button>
           </div>
 
           <div style={{ padding: '0 16px calc(12px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 30 }}>
             {lastOk && !recording && (
-              <button onClick={() => openReview(lastOk.slot)} style={{ fontSize: 13, fontWeight: 700, padding: '6px 10px', borderRadius: 8, border: 'none', background: '#1F3A33', color: '#8FE8C8' }}>
+              <button onClick={() => openReview(lastOk.slot)} style={{ fontSize: 13, fontWeight: 700, padding: '6px 10px', borderRadius: 8, border: 'none', background: '#1C2B42', color: '#EEF2F7' }}>
                 ▶ Ver último: {label(lastOk.slot)}
               </button>
             )}
@@ -250,7 +250,7 @@ export function Recorder() {
         </>
       ) : (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 14, padding: '20px 20px calc(20px + env(safe-area-inset-bottom))', textAlign: 'center' }}>
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke={pending ? '#FBBF24' : '#3DD6A3'} strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.5 3.5L17 9" /></svg>
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke={pending ? '#F2694B' : '#EEF2F7'} strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.5 3.5L17 9" /></svg>
           <div style={{ fontSize: 26, fontWeight: 900 }}>{pending ? 'Grabación casi completa' : '¡Sesión grabada!'}</div>
           <div style={{ fontSize: 16, color: 'var(--line)', lineHeight: 1.45 }}>
             {done} de {total} videos grabados{absentNames.length ? ` · Ausentes: ${absentNames.join(', ')}` : ''}.<br />
@@ -322,7 +322,7 @@ function Picker({ session: s, kids, clips, initial, onClose, onPick }: {
                 <span style={{ fontSize: 13, fontWeight: 700 }}>{abs ? 'Ausente' : `${n} de 12 pruebas`}</span>
               </button>
               <button onClick={() => toggleAbsent(k.id)}
-                style={{ width: 84, minHeight: 52, borderRadius: 12, fontSize: 13, fontWeight: 700, border: abs ? 'none' : '1.5px solid var(--border)', background: abs ? '#B45309' : 'var(--bg)', color: abs ? '#fff' : 'var(--muted)' }}>
+                style={{ width: 84, minHeight: 52, borderRadius: 12, fontSize: 13, fontWeight: 700, border: abs ? 'none' : '1.5px solid var(--border)', background: abs ? 'var(--accent)' : 'var(--bg)', color: abs ? '#fff' : 'var(--muted)' }}>
                 {abs ? 'Volvió' : 'Ausente'}
               </button>
             </div>
@@ -335,7 +335,7 @@ function Picker({ session: s, kids, clips, initial, onClose, onPick }: {
             const sel = skillId === sk.id
             return (
               <button key={sk.id} onClick={() => setSkill(sk.id)} aria-pressed={sel}
-                style={{ ...chip(sel), ...(!sel && n === 2 ? { border: 'none', background: 'var(--green-soft)', color: 'var(--green-ink)' } : {}), ...(!sel && n === 1 ? { borderColor: '#0E8F72', color: 'var(--green-ink)' } : {}) }}>
+                style={{ ...chip(sel), ...(!sel && n === 2 ? { border: 'none', background: 'var(--green-soft)', color: 'var(--green-ink)' } : {}), ...(!sel && n === 1 ? { borderColor: 'var(--blue)', color: 'var(--green-ink)' } : {}) }}>
                 {n === 2 ? '✓ ' : n === 1 ? '½ ' : ''}{sk.name}
               </button>
             )
@@ -350,7 +350,7 @@ function Picker({ session: s, kids, clips, initial, onClose, onPick }: {
             </button>
           ))}
         </div>
-        <button className="btn" style={{ background: '#D7263D', color: '#fff' }}
+        <button className="btn primary"
           onClick={() => { if (s.absent.includes(kidId)) toggleAbsent(kidId); onPick({ kidId, skillId, attempt }) }}>
           Grabar: {first(kids.find((k) => k.id === kidId)?.name ?? '')} · {skillById(skillId)?.name} I{attempt}
         </button>
